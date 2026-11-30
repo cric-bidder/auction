@@ -8,6 +8,8 @@ import { normalizeMobile, formatMobile } from '../utils/phoneUtils';
 import { tshirtSizes } from '../data/data';
 import { generatePlayersListPDF } from '../services/pdfGenerator';
 import ImportPlayersModal from '../components/ImportPlayersModal';
+// [TEMP-AUCTION-CHANGE] #9 Import calculateAge for admin players listing
+import { calculateAge } from '../utils/auctionUtils';
 
 const getPlayerInitials = (p) => {
   if (!p) return '';
@@ -1050,6 +1052,8 @@ const AdminPlayersPage = () => {
                       <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)', width: '50px' }}>Player No.</th>
                       <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Photo</th>
                       <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Name</th>
+                      {/* [TEMP-AUCTION-CHANGE] #9 Show Age column in admin players listing */}
+                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Age</th>
                       <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Reg Source</th>
                       <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Role</th>
                       <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Mobile</th>
@@ -1108,6 +1112,13 @@ const AdminPlayersPage = () => {
                               </span>
                             )}
                           </div>
+                        </td>
+                        {/* [TEMP-AUCTION-CHANGE] #9 Show Age value in admin players listing */}
+                        <td style={{ padding: '1rem' }}>
+                          {(() => {
+                            const age = calculateAge(p.dob);
+                            return age != null ? `${age} yrs` : '-';
+                          })()}
                         </td>
                         <td style={{ padding: '1rem' }}>
                           {p.is_via_link ? (

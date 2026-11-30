@@ -1,10 +1,14 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getOptimizedImageUrl } from '../services/cloudinary';
+// [TEMP-AUCTION-CHANGE] #9 Import calculateAge for player listing cards
+import { calculateAge } from '../utils/auctionUtils';
 
 const PlayerCard = ({ player, viewMode = 'grid' }) => {
   const location = useLocation();
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${player.first_name}+${player.last_name}&background=1e293b&color=39ff14&size=256`;
+  // [TEMP-AUCTION-CHANGE] #9 Compute player age from DOB
+  const age = calculateAge(player.dob);
 
   if (viewMode === 'list') {
     return (
@@ -53,6 +57,11 @@ const PlayerCard = ({ player, viewMode = 'grid' }) => {
                 <div style={{ fontSize: '1.05rem', fontWeight: 'bold', color: 'var(--accent-green)' }}>₹{player.sold_price?.toLocaleString()}</div>
               </div>
             )}
+            {/* [TEMP-AUCTION-CHANGE] #9 Show player age in list view */}
+            <div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Age</div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 500 }}>{age != null ? `${age} yrs` : 'N/A'}</div>
+            </div>
             <div>
               <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Batting</div>
               <div style={{ fontSize: '0.9rem', fontWeight: 500 }}>{player.batting_style || 'N/A'}</div>
@@ -122,6 +131,11 @@ const PlayerCard = ({ player, viewMode = 'grid' }) => {
       {/* Details Section */}
       <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem', backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          {/* [TEMP-AUCTION-CHANGE] #9 Show player age in grid view */}
+          <div className="flex justify-between" style={{ fontSize: '0.9rem' }}>
+            <span className="text-muted">Age</span>
+            <span style={{ fontWeight: 500 }}>{age != null ? `${age} yrs` : 'N/A'}</span>
+          </div>
           <div className="flex justify-between" style={{ fontSize: '0.9rem' }}>
             <span className="text-muted">Batting</span>
             <span style={{ fontWeight: 500 }}>{player.batting_style || 'N/A'}</span>

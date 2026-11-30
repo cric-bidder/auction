@@ -2,6 +2,8 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getOptimizedImageUrl } from './cloudinary';
 import { formatIndianCurrencyWords } from '../utils/currencyUtils';
+// [TEMP-AUCTION-CHANGE] #9 Import calculateAge for player list & slide PDFs
+import { calculateAge } from '../utils/auctionUtils';
 
 const getPlayerInitials = (p) => {
   if (!p) return 'P';
@@ -451,7 +453,8 @@ export const generatePlayersListPDF = async (dataToExport, filename, activeAucti
   });
   const photoMapList = await Promise.all(photoPromises);
 
-  const tableColumn = ["Photo", "Player No.", "Name", "Role", "Batting", "Bowling", "Tag"];
+  // [TEMP-AUCTION-CHANGE] #9 & #10 Added "Age" and "Village / Gaam" columns (Original: ["Photo", "Player No.", "Name", "Role", "Batting", "Bowling", "Tag"])
+  const tableColumn = ["Photo", "Player No.", "Name", "Age", "Village / Gaam", "Role", "Batting", "Bowling", "Tag"];
 
   const getTagText = (p) => {
     if (p.is_captain) return 'Captain';
@@ -461,24 +464,33 @@ export const generatePlayersListPDF = async (dataToExport, filename, activeAucti
     return 'Squad Player';
   };
 
-  if (pdfGroup === 'none') {
-    const tableRows = sorted.map((player) => [
+  // [TEMP-AUCTION-CHANGE] #9 & #10 Shared row builder including Age and Village / Gaam
+  const buildPlayerRow = (player) => {
+    const age = calculateAge(player.dob);
+    return [
       '',
       player.player_number != null ? `#${player.player_number}` : '-',
       `${player.first_name || ''} ${player.last_name || ''}`.trim(),
+      age != null ? `${age} yrs` : '-',
+      player.area || '-',
       player.player_role || '-',
       player.batting_style || '-',
       player.bowling_style || '-',
       getTagText(player)
-    ]);
+    ];
+  };
+
+  if (pdfGroup === 'none') {
+    const tableRows = sorted.map(buildPlayerRow);
 
     autoTable(doc, {
       head: [tableColumn],
       body: tableRows,
       startY: startY,
       styles: {
-        fontSize: 9,
-        cellPadding: 3,
+        // [TEMP-AUCTION-CHANGE] #9 & #10 Adjusted fontSize/cellPadding for 9 columns (Original: fontSize: 9, cellPadding: 3)
+        fontSize: 8.5,
+        cellPadding: 2.5,
         verticalAlign: 'middle',
         minCellHeight: 18
       },
@@ -488,9 +500,11 @@ export const generatePlayersListPDF = async (dataToExport, filename, activeAucti
         fontStyle: 'bold'
       },
       columnStyles: {
-        0: { cellWidth: 20, halign: 'center' },
-        1: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
-        6: { cellWidth: 28, halign: 'center' }
+        // [TEMP-AUCTION-CHANGE] #9 & #10 Adjusted column widths and moved Tag to index 8 (Original: 0: 20, 1: 22, 6: 28)
+        0: { cellWidth: 18, halign: 'center' },
+        1: { cellWidth: 16, halign: 'center', fontStyle: 'bold' },
+        3: { cellWidth: 14, halign: 'center' },
+        8: { cellWidth: 22, halign: 'center' }
       },
       didDrawCell: (data) => {
         if (data.section === 'body') {
@@ -511,7 +525,8 @@ export const generatePlayersListPDF = async (dataToExport, filename, activeAucti
             }
           }
 
-          if (data.column.index === 6) {
+          // [TEMP-AUCTION-CHANGE] #9 & #10 Tag column moved from index 6 to index 8
+          if (data.column.index === 8) {
             const tagVal = data.cell.text[0];
             if (tagVal === 'Captain') {
               data.cell.styles.fillColor = [254, 243, 199];
@@ -568,27 +583,22 @@ export const generatePlayersListPDF = async (dataToExport, filename, activeAucti
       doc.text(groupTitle, 14, currentY);
       currentY += 4;
 
-      const tableRows = groupPlayers.map((player) => [
-        '',
-        player.player_number != null ? `#${player.player_number}` : '-',
-        `${player.first_name || ''} ${player.last_name || ''}`.trim(),
-        player.player_role || '-',
-        player.batting_style || '-',
-        player.bowling_style || '-',
-        getTagText(player)
-      ]);
+      const tableRows = groupPlayers.map(buildPlayerRow);
 
       autoTable(doc, {
         head: [tableColumn],
         body: tableRows,
         startY: currentY,
         margin: { top: 10 },
-        styles: { fontSize: 9, cellPadding: 3, verticalAlign: 'middle', minCellHeight: 18 },
+        // [TEMP-AUCTION-CHANGE] #9 & #10 Adjusted fontSize/cellPadding for 9 columns (Original: fontSize: 9, cellPadding: 3)
+        styles: { fontSize: 8.5, cellPadding: 2.5, verticalAlign: 'middle', minCellHeight: 18 },
         headStyles: { fillColor: [26, 54, 93], textColor: [255, 255, 255], fontStyle: 'bold' },
         columnStyles: {
-          0: { cellWidth: 20, halign: 'center' },
-          1: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
-          6: { cellWidth: 28, halign: 'center' }
+          // [TEMP-AUCTION-CHANGE] #9 & #10 Adjusted column widths and moved Tag to index 8 (Original: 0: 20, 1: 22, 6: 28)
+          0: { cellWidth: 18, halign: 'center' },
+          1: { cellWidth: 16, halign: 'center', fontStyle: 'bold' },
+          3: { cellWidth: 14, halign: 'center' },
+          8: { cellWidth: 22, halign: 'center' }
         },
         didDrawCell: (data) => {
           if (data.section === 'body') {
@@ -611,7 +621,8 @@ export const generatePlayersListPDF = async (dataToExport, filename, activeAucti
               }
             }
 
-            if (data.column.index === 6) {
+            // [TEMP-AUCTION-CHANGE] #9 & #10 Tag column moved from index 6 to index 8
+            if (data.column.index === 8) {
               const tagVal = data.cell.text[0];
               if (tagVal === 'Captain') {
                 data.cell.styles.fillColor = [254, 243, 199];
@@ -764,19 +775,26 @@ export const generatePlayerSlidesPDF = async (playersList, filename, activeAucti
     doc.setFont(undefined, 'bold');
     doc.setTextColor(100, 116, 139);
     doc.text("AGE", col1, detailY);
-    if (playerDetails.tshirt_name || playerDetails.tshirt_size || playerDetails.tshirt_number) {
-      doc.text("T-SHIRT DETAILS", col2, detailY);
-    }
+    // [TEMP-AUCTION-CHANGE] #10 Show Village / Gaam in Player Slides PDF (Original: col2 showed T-SHIRT DETAILS when present)
+    doc.text("VILLAGE / GAAM", col2, detailY);
 
     detailY += 6;
     doc.setFontSize(12);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(30, 41, 59);
-    const ageVal = playerDetails.dob ? Math.abs(new Date(Date.now() - new Date(playerDetails.dob).getTime()).getUTCFullYear() - 1970) + ' YRS' : 'N/A';
+    const parsedAge = calculateAge(playerDetails.dob);
+    const ageVal = parsedAge != null ? `${parsedAge} YRS` : 'N/A';
     doc.text(ageVal, col1, detailY);
-    if (playerDetails.tshirt_name || playerDetails.tshirt_size || playerDetails.tshirt_number) {
-      const tshirtStr = `${playerDetails.tshirt_name || ''} | ${playerDetails.tshirt_size || ''} ${playerDetails.tshirt_number ? '#' + playerDetails.tshirt_number : ''}`.trim();
-      doc.text(tshirtStr, col2, detailY);
+    doc.text(playerDetails.area || 'N/A', col2, detailY);
+    if (playerDetails.tshirt_size) {
+      detailY += 10;
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text("T-SHIRT SIZE", col1, detailY);
+      detailY += 6;
+      doc.setFontSize(12);
+      doc.setTextColor(30, 41, 59);
+      doc.text(playerDetails.tshirt_size, col1, detailY);
     }
 
     detailY += 14;

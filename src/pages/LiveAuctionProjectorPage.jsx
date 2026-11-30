@@ -5,6 +5,8 @@ import { Loader } from '../components/Loader';
 import { getOptimizedImageUrl } from '../services/cloudinary';
 import IndianCurrencyDisplay from '../components/IndianCurrencyDisplay';
 import { formatIndianCurrencyWords } from '../utils/currencyUtils';
+// [TEMP-AUCTION-CHANGE] #9 Import calculateAge for live projector view
+import { calculateAge } from '../utils/auctionUtils';
 import { getProjectorTheme } from '../utils/projectorThemes';
 import ProjectorThemeSelector from '../components/ProjectorThemeSelector';
 import { soundEngine } from '../services/soundEffects';
@@ -922,6 +924,11 @@ const LiveAuctionProjectorPage = () => {
         ? teams.find(t => t.id === lastSoldPlayer.team_id)
         : null;
 
+    // [TEMP-AUCTION-CHANGE] #9 & #10 Compute active player Age and Village / Gaam for live projector view
+    const activePlayerAge = calculateAge(activePlayer?.players?.dob);
+    const activePlayerAgeLabel = activePlayerAge != null ? `${activePlayerAge} Yrs` : 'N/A';
+    const activePlayerVillage = activePlayer?.players?.area || 'N/A';
+
     const getTeamRemainingPurse = (team) => {
         if (!team) return 0;
         const maxBudget = activeAuction?.max_budget || 0;
@@ -1311,6 +1318,13 @@ const LiveAuctionProjectorPage = () => {
                                     <span style={{ background: 'rgba(255,255,255,0.1)', padding: '3px 14px', borderRadius: '20px', fontSize: '0.9rem', color: currentTheme?.accentPrimary || '#ffd700', fontWeight: 700 }}>
                                         {activePlayer?.players?.player_role?.toUpperCase()}
                                     </span>
+                                    {/* [TEMP-AUCTION-CHANGE] #9 & #10 Show Age and Village / Gaam in center_spotlight */}
+                                    <span style={{ background: 'rgba(255,255,255,0.08)', padding: '3px 12px', borderRadius: '20px', fontSize: '0.85rem', color: '#e2e8f0' }}>
+                                        Age: <strong style={{ color: '#fff' }}>{activePlayerAgeLabel}</strong>
+                                    </span>
+                                    <span style={{ background: 'rgba(255,255,255,0.08)', padding: '3px 12px', borderRadius: '20px', fontSize: '0.85rem', color: '#e2e8f0' }}>
+                                        Village / Gaam: <strong style={{ color: '#fff' }}>{activePlayerVillage}</strong>
+                                    </span>
                                     <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.85rem' }}>
                                         Base: ₹{(activeAuction?.base_price || 0).toLocaleString('en-IN')}
                                     </span>
@@ -1446,8 +1460,9 @@ const LiveAuctionProjectorPage = () => {
                                                 {activePlayer?.players?.first_name} {activePlayer?.players?.last_name}
                                             </h2>
                                         </div>
+                                        {/* [TEMP-AUCTION-CHANGE] #9 & #10 Show Age and Village / Gaam in tactical_monitor */}
                                         <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
-                                            {activePlayer?.players?.player_role} • Bat: {activePlayer?.players?.batting_style || 'N/A'} • Bowl: {activePlayer?.players?.bowling_style || 'N/A'}
+                                            {activePlayer?.players?.player_role} • Bat: {activePlayer?.players?.batting_style || 'N/A'} • Bowl: {activePlayer?.players?.bowling_style || 'N/A'} • Age: <strong style={{ color: '#fff' }}>{activePlayerAgeLabel}</strong> • Village / Gaam: <strong style={{ color: '#fff' }}>{activePlayerVillage}</strong>
                                         </div>
                                     </div>
                                 </div>
@@ -1538,6 +1553,13 @@ const LiveAuctionProjectorPage = () => {
                                     </span>
                                     <span style={{ background: 'rgba(255,255,255,0.08)', padding: '4px 12px', borderRadius: '6px', fontSize: '0.85rem' }}>
                                         🎯 Bowl: {activePlayer?.players?.bowling_style || 'N/A'}
+                                    </span>
+                                    {/* [TEMP-AUCTION-CHANGE] #9 & #10 Show Age and Village / Gaam in cinematic_wide */}
+                                    <span style={{ background: 'rgba(255,255,255,0.08)', padding: '4px 12px', borderRadius: '6px', fontSize: '0.85rem' }}>
+                                        🎂 Age: {activePlayerAgeLabel}
+                                    </span>
+                                    <span style={{ background: 'rgba(255,255,255,0.08)', padding: '4px 12px', borderRadius: '6px', fontSize: '0.85rem' }}>
+                                        📍 Village / Gaam: {activePlayerVillage}
                                     </span>
                                     <span style={{ background: 'rgba(255,255,255,0.08)', padding: '4px 12px', borderRadius: '6px', fontSize: '0.85rem', color: currentTheme?.accentPrimary || '#ffd700' }}>
                                         💰 Base: ₹{(activeAuction?.base_price || 0).toLocaleString('en-IN')}
@@ -1640,8 +1662,9 @@ const LiveAuctionProjectorPage = () => {
                                             {activePlayer?.players?.first_name} {activePlayer?.players?.last_name}
                                         </h2>
                                     </div>
+                                    {/* [TEMP-AUCTION-CHANGE] #9 & #10 Show Age and Village / Gaam in tv_broadcast_bar */}
                                     <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginTop: '4px' }}>
-                                        <span style={{ color: currentTheme?.accentPrimary || '#ffd700', fontWeight: 700 }}>{activePlayer?.players?.player_role}</span> • Bat: {activePlayer?.players?.batting_style || 'N/A'} • Bowl: {activePlayer?.players?.bowling_style || 'N/A'}
+                                        <span style={{ color: currentTheme?.accentPrimary || '#ffd700', fontWeight: 700 }}>{activePlayer?.players?.player_role}</span> • Bat: {activePlayer?.players?.batting_style || 'N/A'} • Bowl: {activePlayer?.players?.bowling_style || 'N/A'} • Age: <strong style={{ color: '#fff' }}>{activePlayerAgeLabel}</strong> • Village / Gaam: <strong style={{ color: '#fff' }}>{activePlayerVillage}</strong>
                                     </div>
                                 </div>
 
@@ -1740,10 +1763,15 @@ const LiveAuctionProjectorPage = () => {
                                         )}
                                     </div>
 
-                                    <div style={{ display: 'flex', gap: '12px', fontSize: '0.85rem', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '12px' }}>
+                                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '0.85rem', color: '#94a3b8', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '12px' }}>
                                         <span>Bat: <strong style={{ color: '#fff' }}>{activePlayer?.players?.batting_style || 'N/A'}</strong></span>
                                         <span>•</span>
                                         <span>Bowl: <strong style={{ color: '#fff' }}>{activePlayer?.players?.bowling_style || 'N/A'}</strong></span>
+                                        <span>•</span>
+                                        {/* [TEMP-AUCTION-CHANGE] #9 & #10 Show Age and Village / Gaam in leaderboard_deck */}
+                                        <span>Age: <strong style={{ color: '#fff' }}>{activePlayerAgeLabel}</strong></span>
+                                        <span>•</span>
+                                        <span>Village / Gaam: <strong style={{ color: '#fff' }}>{activePlayerVillage}</strong></span>
                                         <span>•</span>
                                         <span>Base: <strong style={{ color: '#ffd700' }}>₹{(activeAuction?.base_price || 0).toLocaleString('en-IN')}</strong></span>
                                     </div>
@@ -1826,6 +1854,10 @@ const LiveAuctionProjectorPage = () => {
                                         </h1>
                                         <div style={{ fontSize: '0.95rem', color: currentTheme?.accentPrimary || '#ffd700', fontWeight: 800 }}>
                                             {activePlayer?.players?.player_role?.toUpperCase()}
+                                        </div>
+                                        {/* [TEMP-AUCTION-CHANGE] #9 & #10 Show Age and Village / Gaam in compact_arena */}
+                                        <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginTop: '4px' }}>
+                                            Age: <strong style={{ color: '#fff' }}>{activePlayerAgeLabel}</strong> • Village / Gaam: <strong style={{ color: '#fff' }}>{activePlayerVillage}</strong>
                                         </div>
                                         <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '4px' }}>
                                             Base Price: ₹{(activeAuction?.base_price || 0).toLocaleString('en-IN')}
@@ -1954,6 +1986,11 @@ const LiveAuctionProjectorPage = () => {
                                                     <span>Batting: <strong style={{ color: '#fff' }}>{activePlayer?.players?.batting_style || 'N/A'}</strong></span>
                                                     <span>•</span>
                                                     <span>Bowling: <strong style={{ color: '#fff' }}>{activePlayer?.players?.bowling_style || 'N/A'}</strong></span>
+                                                    {/* [TEMP-AUCTION-CHANGE] #9 & #10 Show Age and Village / Gaam in sponsor_showcase */}
+                                                    <span>•</span>
+                                                    <span>Age: <strong style={{ color: '#fff' }}>{activePlayerAgeLabel}</strong></span>
+                                                    <span>•</span>
+                                                    <span>Village / Gaam: <strong style={{ color: '#fff' }}>{activePlayerVillage}</strong></span>
                                                 </div>
                                                 {/* Player stats pills if available */}
                                                 {(activePlayer?.players?.matches || activePlayer?.players?.runs || activePlayer?.players?.wickets) ? (
@@ -2382,6 +2419,14 @@ const LiveAuctionProjectorPage = () => {
                                             <span style={{ opacity: 0.3 }}>|</span>
                                             <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.9em' }}>Bowling Style:</span>
                                             <span style={{ color: currentTheme?.accentPrimary || '#ffd700', fontWeight: 600 }}>{activePlayer?.players?.bowling_style || 'N/A'}</span>
+                                        </div>
+                                        {/* [TEMP-AUCTION-CHANGE] #9 & #10 Show Age and Village / Gaam in classic_split */}
+                                        <div style={{ display: 'flex', gap: 'clamp(8px, 1.5vw, 20px)', flexWrap: 'wrap' }}>
+                                            <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.9em' }}>Age:</span>
+                                            <span style={{ color: currentTheme?.accentPrimary || '#ffd700', fontWeight: 600 }}>{activePlayerAgeLabel}</span>
+                                            <span style={{ opacity: 0.3 }}>|</span>
+                                            <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.9em' }}>Village / Gaam:</span>
+                                            <span style={{ color: currentTheme?.accentPrimary || '#ffd700', fontWeight: 600 }}>{activePlayerVillage}</span>
                                         </div>
                                         <div style={{ opacity: 0.8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                             <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.9em' }}>Base Price:</span> <span style={{ color: '#fff', fontWeight: 600 }}>₹{(activeAuction?.base_price || 0).toLocaleString('en-IN')}</span>

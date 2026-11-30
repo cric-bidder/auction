@@ -68,3 +68,17 @@ export const calculateTeamMaxBid = (team, auction, teamSquad = [], enforceReserv
         reason: maxBid < basePrice ? `Needs ₹${reserveNeeded.toLocaleString('en-IN')} reserve for ${futureSlots} future slots` : ''
     };
 };
+
+// [TEMP-AUCTION-CHANGE] #9 Shared age calculation helper from player DOB
+export const calculateAge = (dob) => {
+    if (!dob) return null;
+    const birthDate = new Date(dob);
+    if (Number.isNaN(birthDate.getTime())) return null;
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+    }
+    return age >= 0 ? age : null;
+};
