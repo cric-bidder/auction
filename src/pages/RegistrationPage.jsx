@@ -445,13 +445,37 @@ const RegistrationPage = () => {
   if (success) {
     return (
       <div className="flex-col min-h-screen">
-        <PageHeader title="Registration Successful" showLogos={false} />
+        <PageHeader title="Registration Successful" subtitle={activeAuction?.auction_name} showLogos={false} />
         <main className="container flex-col items-center justify-center text-center" style={{ flex: 1, padding: '4rem 1rem' }}>
           <div className="glass-panel" style={{ padding: '3rem 2rem', maxWidth: '600px', width: '100%', margin: '0 auto' }}>
+            {activeAuction?.auction_logo && (
+              <img
+                src={activeAuction.auction_logo}
+                alt={activeAuction.auction_name}
+                style={{
+                  width: 'auto',
+                  height: 'auto',
+                  maxWidth: '160px',
+                  maxHeight: '95px',
+                  borderRadius: '12px',
+                  objectFit: 'contain',
+                  background: '#fff',
+                  padding: '4px',
+                  margin: '0 auto 1.25rem',
+                  border: '2px solid var(--accent-gold)',
+                  boxShadow: '0 0 15px rgba(255, 215, 0, 0.2)'
+                }}
+              />
+            )}
             <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'var(--accent-green)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', color: '#000', fontSize: '2.5rem', fontWeight: 'bold' }}>
               ✓
             </div>
-            <h2 style={{ color: 'var(--text-main)', marginBottom: '1rem' }}>You're Registered!</h2>
+            <h2 style={{ color: 'var(--text-main)', marginBottom: '0.5rem' }}>You're Registered!</h2>
+            {activeAuction?.auction_name && (
+              <p style={{ color: 'var(--accent-gold)', fontWeight: 700, marginBottom: '1rem' }}>
+                {activeAuction.auction_name}
+              </p>
+            )}
             <p className="text-muted" style={{ marginBottom: '2rem' }}>
               Your application is currently pending approval. You will be notified once the admin approves your registration.
             </p>
@@ -468,7 +492,26 @@ const RegistrationPage = () => {
         <PageHeader title="Registration Closed" subtitle={activeAuction?.auction_name} showLogos={false} />
         <main className="container flex-col items-center justify-center text-center" style={{ flex: 1, padding: '4rem 1rem' }}>
           <div className="glass-panel" style={{ padding: '3rem 2rem', maxWidth: '600px', width: '100%', margin: '0 auto', border: '1px solid rgba(255, 68, 68, 0.3)' }}>
-            <div style={{ fontSize: '4rem', marginBottom: '1.5rem' }}>🚫</div>
+            {activeAuction?.auction_logo ? (
+              <img
+                src={activeAuction.auction_logo}
+                alt={activeAuction.auction_name}
+                style={{
+                  width: 'auto',
+                  height: 'auto',
+                  maxWidth: '160px',
+                  maxHeight: '95px',
+                  borderRadius: '12px',
+                  objectFit: 'contain',
+                  background: '#fff',
+                  padding: '4px',
+                  margin: '0 auto 1.5rem',
+                  border: '2px solid rgba(255, 68, 68, 0.4)'
+                }}
+              />
+            ) : (
+              <div style={{ fontSize: '4rem', marginBottom: '1.5rem' }}>🚫</div>
+            )}
             <h2 style={{ color: '#ff4444', marginBottom: '1rem' }}>Registration is Closed</h2>
             <p className="text-muted" style={{ marginBottom: '2rem' }}>
               The live auction for <strong>{activeAuction?.auction_name}</strong> has already started. We are no longer accepting new registrations.
@@ -599,6 +642,47 @@ const RegistrationPage = () => {
 
       <main className="container flex-col items-center" style={{ flex: 1, padding: '2rem 1rem 4rem', zIndex: 1, position: 'relative' }}>
         <div className="glass-panel responsive-padding" style={{ maxWidth: '800px', width: '100%', margin: '0 auto' }}>
+          {activeAuction && (
+            <div className="reg-auction-banner">
+              {activeAuction.auction_logo ? (
+                <img
+                  src={activeAuction.auction_logo}
+                  alt={activeAuction.auction_name}
+                  className="reg-auction-logo"
+                />
+              ) : (
+                <div style={{
+                  width: '84px',
+                  height: '84px',
+                  borderRadius: '12px',
+                  background: 'var(--accent-gold)',
+                  color: '#000',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: '900',
+                  fontSize: '1.6rem',
+                  flexShrink: 0
+                }}>
+                  {activeAuction.auction_name?.slice(0, 2).toUpperCase() || 'CAP'}
+                </div>
+              )}
+              <div className="reg-auction-info">
+                <div style={{ fontSize: '0.75rem', color: 'var(--accent-green)', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: '0.2rem' }}>
+                  Official Tournament Registration
+                </div>
+                <h2 style={{ margin: 0, color: 'var(--text-main)', fontSize: '1.5rem', wordBreak: 'break-word' }}>
+                  {activeAuction.auction_name}
+                </h2>
+                {activeAuction.auction_code && (
+                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                    Tournament Code: <strong style={{ color: 'var(--accent-gold)' }}>{activeAuction.auction_code}</strong>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {formError && (
             <div style={{ background: 'rgba(255,0,0,0.1)', border: '1px solid red', padding: '1rem', borderRadius: '8px', color: '#ff4444', marginBottom: '2rem' }}>
               {formError}

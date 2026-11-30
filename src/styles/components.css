@@ -102,9 +102,59 @@
   padding: 2.5rem;
 }
 
+.reg-auction-banner {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 2rem;
+  background: rgba(255, 215, 0, 0.06);
+  border: 1px solid rgba(255, 215, 0, 0.25);
+  border-radius: 12px;
+}
+
+.reg-auction-logo {
+  width: auto;
+  height: auto;
+  min-width: 80px;
+  max-width: 150px;
+  max-height: 95px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: #fff;
+  padding: 4px;
+  border: 2px solid var(--accent-gold);
+  box-shadow: 0 4px 15px rgba(255, 215, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.reg-auction-info {
+  min-width: 0;
+  flex: 1;
+}
+
 @media (max-width: 640px) {
   .responsive-padding {
     padding: 1.25rem;
+  }
+
+  .reg-auction-banner {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 0.9rem;
+    padding: 1rem;
+  }
+
+  .reg-auction-logo {
+    max-width: 140px;
+    max-height: 85px;
+    margin: 0 auto;
+  }
+
+  .reg-auction-info {
+    width: 100%;
+    text-align: center;
   }
   
   .page-header h1 {

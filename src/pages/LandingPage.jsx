@@ -34,6 +34,7 @@ const getYouTubeEmbedUrl = (urlOrId) => {
 };
 
 const LandingPage = () => {
+  const isAdminAuthenticated = localStorage.getItem('cap_admin_auth') === 'true';
   const [searchParams, setSearchParams] = useSearchParams();
   const auctionCodeParam = searchParams.get('code');
   const [inputCode, setInputCode] = useState('');
@@ -115,9 +116,13 @@ const LandingPage = () => {
 
           <div className="landing-nav-links">
             <Link to="/" className="landing-nav-link active" onClick={handleClearSelected}>Home</Link>
-            <Link to={getNavUrl("/all-players")} className="landing-nav-link">Players</Link>
-            <Link to={getNavUrl("/team-budget")} className="landing-nav-link">Squad Purses</Link>
-            <Link to={getNavUrl("/stats")} className="landing-nav-link">Stats</Link>
+            {isAdminAuthenticated && (
+              <>
+                <Link to={getNavUrl("/all-players")} className="landing-nav-link">Players</Link>
+                <Link to={getNavUrl("/team-budget")} className="landing-nav-link">Squad Purses</Link>
+                <Link to={getNavUrl("/stats")} className="landing-nav-link">Stats</Link>
+              </>
+            )}
             <Link to={getNavUrl("/register")} className="landing-nav-link">Register</Link>
             <Link to={getNavUrl("/pricing")} className="landing-nav-link">Pricing</Link>
             <Link to={getNavUrl("/admin")} className="landing-nav-cta">
@@ -134,9 +139,13 @@ const LandingPage = () => {
         {mobileMenuOpen && (
           <div className="landing-mobile-menu">
             <Link to="/" className="landing-nav-link active" onClick={() => { setMobileMenuOpen(false); handleClearSelected(); }}>Home</Link>
-            <Link to={getNavUrl("/all-players")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Players</Link>
-            <Link to={getNavUrl("/team-budget")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Squad Purses</Link>
-            <Link to={getNavUrl("/stats")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Stats</Link>
+            {isAdminAuthenticated && (
+              <>
+                <Link to={getNavUrl("/all-players")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Players</Link>
+                <Link to={getNavUrl("/team-budget")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Squad Purses</Link>
+                <Link to={getNavUrl("/stats")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Stats</Link>
+              </>
+            )}
             <Link to={getNavUrl("/register")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Register</Link>
             <Link to={getNavUrl("/pricing")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Pricing</Link>
             <Link to={getNavUrl("/admin")} className="landing-nav-cta" style={{ justifyContent: 'center' }} onClick={() => setMobileMenuOpen(false)}>
@@ -162,9 +171,11 @@ const LandingPage = () => {
             <Link to={getNavUrl("/register")} className="landing-btn-glow">
               Register Player <ArrowRight size={16} />
             </Link>
-            <Link to={getNavUrl("/live-auction-projector")} className="landing-btn-outline">
-              Live Projector View <Tv size={16} />
-            </Link>
+            {isAdminAuthenticated && (
+              <Link to={getNavUrl("/live-auction-projector")} className="landing-btn-outline">
+                Live Projector View <Tv size={16} />
+              </Link>
+            )}
             {auction?.is_live_streaming && auction?.youtube_live_url && (
               <button 
                 onClick={() => setShowLiveStreamModal(true)}
@@ -268,17 +279,21 @@ const LandingPage = () => {
                       Register as Player <ArrowRight size={14} />
                     </Link>
                   )}
-                  {auction.status === 'running' && (
-                    <Link to={`/live-auction-projector?code=${auction.auction_code}`} className="landing-btn-glow" style={{ padding: '0.65rem 1.5rem', fontSize: '0.95rem' }}>
-                      Enter Live Stadium <Tv size={14} />
-                    </Link>
+                  {isAdminAuthenticated && (
+                    <>
+                      {auction.status === 'running' && (
+                        <Link to={`/live-auction-projector?code=${auction.auction_code}`} className="landing-btn-glow" style={{ padding: '0.65rem 1.5rem', fontSize: '0.95rem' }}>
+                          Enter Live Stadium <Tv size={14} />
+                        </Link>
+                      )}
+                      <Link to={`/team-budget?code=${auction.auction_code}`} className="landing-btn-outline" style={{ padding: '0.65rem 1.5rem', fontSize: '0.95rem' }}>
+                        View Purses & Squads <Users size={14} />
+                      </Link>
+                      <Link to={`/stats?code=${auction.auction_code}`} className="landing-btn-outline" style={{ padding: '0.65rem 1.5rem', fontSize: '0.95rem', borderColor: 'var(--accent-gold)', color: 'var(--accent-gold)' }}>
+                        View Stats <TrendingUp size={14} />
+                      </Link>
+                    </>
                   )}
-                  <Link to={`/team-budget?code=${auction.auction_code}`} className="landing-btn-outline" style={{ padding: '0.65rem 1.5rem', fontSize: '0.95rem' }}>
-                    View Purses & Squads <Users size={14} />
-                  </Link>
-                  <Link to={`/stats?code=${auction.auction_code}`} className="landing-btn-outline" style={{ padding: '0.65rem 1.5rem', fontSize: '0.95rem', borderColor: 'var(--accent-gold)', color: 'var(--accent-gold)' }}>
-                    View Stats <TrendingUp size={14} />
-                  </Link>
                 </div>
               </div>
             </div>
@@ -329,19 +344,23 @@ const LandingPage = () => {
                       </Link>
                     ) : null}
 
-                    {a.status === 'running' ? (
-                      <Link to={`/live-auction-projector?code=${a.auction_code}`} className="btn" style={{ padding: '0.4rem 0.8rem', background: '#3b82f6', color: '#fff', fontSize: '0.75rem', fontWeight: 'bold', borderRadius: '4px' }}>
-                        Watch Live
-                      </Link>
-                    ) : null}
+                    {isAdminAuthenticated && (
+                      <>
+                        {a.status === 'running' ? (
+                          <Link to={`/live-auction-projector?code=${a.auction_code}`} className="btn" style={{ padding: '0.4rem 0.8rem', background: '#3b82f6', color: '#fff', fontSize: '0.75rem', fontWeight: 'bold', borderRadius: '4px' }}>
+                            Watch Live
+                          </Link>
+                        ) : null}
 
-                    <Link to={`/team-budget?code=${a.auction_code}`} className="btn btn-outline" style={{ padding: '0.4rem 0.8rem', fontSize: '0.75rem', borderRadius: '4px' }}>
-                      Squad Purses
-                    </Link>
+                        <Link to={`/team-budget?code=${a.auction_code}`} className="btn btn-outline" style={{ padding: '0.4rem 0.8rem', fontSize: '0.75rem', borderRadius: '4px' }}>
+                          Squad Purses
+                        </Link>
 
-                    <Link to={`/stats?code=${a.auction_code}`} className="btn btn-outline" style={{ padding: '0.4rem 0.8rem', fontSize: '0.75rem', borderRadius: '4px' }}>
-                      Stats
-                    </Link>
+                        <Link to={`/stats?code=${a.auction_code}`} className="btn btn-outline" style={{ padding: '0.4rem 0.8rem', fontSize: '0.75rem', borderRadius: '4px' }}>
+                          Stats
+                        </Link>
+                      </>
+                    )}
                   </div>
                 </div>
               ))
@@ -602,9 +621,13 @@ const LandingPage = () => {
           </div>
 
           <div className="landing-footer-links">
-            <Link to={getNavUrl("/all-players")} className="landing-footer-link">Players</Link>
-            <Link to={getNavUrl("/team-budget")} className="landing-footer-link">Squad Purses</Link>
-            <Link to={getNavUrl("/stats")} className="landing-footer-link">Stats</Link>
+            {isAdminAuthenticated && (
+              <>
+                <Link to={getNavUrl("/all-players")} className="landing-footer-link">Players</Link>
+                <Link to={getNavUrl("/team-budget")} className="landing-footer-link">Squad Purses</Link>
+                <Link to={getNavUrl("/stats")} className="landing-footer-link">Stats</Link>
+              </>
+            )}
             <Link to={getNavUrl("/register")} className="landing-footer-link">Register</Link>
             <Link to={getNavUrl("/pricing")} className="landing-footer-link">Pricing</Link>
             <Link to={getNavUrl("/admin")} className="landing-footer-link">Admin</Link>

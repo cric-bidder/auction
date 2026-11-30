@@ -28,9 +28,12 @@ const PageHeader = ({ title, subtitle, showLogos = true, showNav = true, mode = 
     '/player'
   ];
 
+  const isAdminAuthenticated = localStorage.getItem('cap_admin_auth') === 'true';
   const isAdminRoute = mode === 'admin' || (mode === 'auto' && adminPaths.some(p => location.pathname === p || location.pathname.startsWith(p)));
 
-  const publicNavItems = [
+  const guestHiddenPaths = ['/team-budget', '/all-players', '/stats', '/live-auction-projector'];
+
+  const allPublicNavItems = [
     { path: '/', label: 'Home', icon: '🏠' },
     { path: '/team-budget', label: 'Squad Purses', icon: '🛡️' },
     { path: '/all-players', label: 'Players Pool', icon: '👥' },
@@ -40,7 +43,13 @@ const PageHeader = ({ title, subtitle, showLogos = true, showNav = true, mode = 
     { path: '/pricing', label: 'Pricing', icon: '💰' }
   ];
 
+  // Hide Squad Purses, Players Pool, Auction Stats, and Live Screen from guest users
+  const publicNavItems = isAdminAuthenticated
+    ? allPublicNavItems
+    : allPublicNavItems.filter(item => !guestHiddenPaths.includes(item.path));
+
   const adminNavItems = [
+    { path: '/', label: 'Home', icon: '🏠' },
     { path: '/admin', label: 'Dashboard', icon: '🎛️' },
     { path: '/live-auction', label: 'Live Bidding', icon: '⚡' },
     { path: '/stream-setup', label: 'Stream Setup', icon: '📡' },
