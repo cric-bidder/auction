@@ -60,7 +60,8 @@ const AdminPlayersPage = () => {
 
   const initialFormState = {
     first_name: '', last_name: '', mobile: '', email: '',
-    dob: '', area: '', gender: '',
+    // [TEMP-AUCTION-CHANGE] #3 Default Gender to 'Male' while Gender field is hidden (Original: gender: '')
+    dob: '', area: '', gender: 'Male',
     player_role: '', batting_style: '', bowling_style: '',
     tshirt_name: '', tshirt_size: '', tshirt_number: '',
     photo: null, aadhar: null,
@@ -331,7 +332,8 @@ const AdminPlayersPage = () => {
     setFormData({
       first_name: p.first_name || '', last_name: p.last_name || '',
       mobile: p.mobile || '', email: p.email || '',
-      dob: p.dob || '', area: p.area || '', gender: p.gender || '',
+      // [TEMP-AUCTION-CHANGE] #3 Default Gender to 'Male' if empty (Original: gender: p.gender || '')
+      dob: p.dob || '', area: p.area || '', gender: p.gender || 'Male',
       player_role: p.player_role || '', batting_style: p.batting_style || '', bowling_style: p.bowling_style || '',
       tshirt_name: p.tshirt_name || '', tshirt_size: p.tshirt_size || '', tshirt_number: p.tshirt_number || '',
       photo: null, aadhar: null,
@@ -385,6 +387,14 @@ const AdminPlayersPage = () => {
 
     try {
       if (!activeAuction) throw new Error("No active auction configuration found.");
+      // [TEMP-AUCTION-CHANGE] #2 Date of Birth required (Original: DOB was optional)
+      if (!formData.dob) throw new Error("Date of Birth is required.");
+      // [TEMP-AUCTION-CHANGE] #6 Address (Village / Gaam) required (Original: area was optional)
+      if (!formData.area || !formData.area.trim()) throw new Error("Village / Gaam is required.");
+      // [TEMP-AUCTION-CHANGE] #7 T-Shirt Size required (Original: tshirt_size was optional)
+      if (!formData.tshirt_size) throw new Error("T-Shirt Size is required.");
+      // [TEMP-AUCTION-CHANGE] #8 Player Photo required (Original: photo was optional)
+      if (!formData.photo && !editingPlayer?.photo_url) throw new Error("Player Photo is required.");
       if (!formData.gender) throw new Error("Gender selection is required.");
 
       // Check Mobile uniqueness using normalizeMobile
@@ -421,7 +431,8 @@ const AdminPlayersPage = () => {
       const playerPayload = {
         first_name: formData.first_name, last_name: formData.last_name,
         mobile: formData.mobile, email: formData.email,
-        dob: formData.dob || null, area: formData.area || null, gender: formData.gender || null,
+        // [TEMP-AUCTION-CHANGE] #3 Default gender to 'Male' (Original: gender: formData.gender || null)
+        dob: formData.dob || null, area: formData.area || null, gender: formData.gender || 'Male',
         photo_url, aadhar_card_url,
         player_role: formData.player_role, batting_style: formData.batting_style, bowling_style: formData.bowling_style,
         tshirt_name: formData.tshirt_name || null,
@@ -789,14 +800,18 @@ const AdminPlayersPage = () => {
                   <label className="form-label">Mobile Number *</label>
                   <input required type="tel" name="mobile" value={formData.mobile} onChange={handleFormChange} className="form-input" />
                 </div>
+                {/* [TEMP-AUCTION-CHANGE] #1 Hide Email field
                 <div className="form-group">
                   <label className="form-label">Email</label>
                   <input type="email" name="email" value={formData.email} onChange={handleFormChange} className="form-input" />
                 </div>
+                */}
+                {/* [TEMP-AUCTION-CHANGE] #2 Date of Birth required (Original: label "Date of Birth", input without required) */}
                 <div className="form-group">
-                  <label className="form-label">Date of Birth</label>
-                  <input type="date" name="dob" value={formData.dob} onChange={handleFormChange} className="form-input" />
+                  <label className="form-label">Date of Birth *</label>
+                  <input required type="date" name="dob" value={formData.dob} onChange={handleFormChange} className="form-input" />
                 </div>
+                {/* [TEMP-AUCTION-CHANGE] #3 Hide Gender field (defaults to Male)
                 <div className="form-group">
                   <label className="form-label">Gender *</label>
                   <select required name="gender" value={formData.gender} onChange={handleFormChange} className="form-select">
@@ -805,9 +820,11 @@ const AdminPlayersPage = () => {
                     <option value="Female">Female</option>
                   </select>
                 </div>
+                */}
                 <div className="form-group">
-                  <label className="form-label">Area / City</label>
-                  <input type="text" name="area" value={formData.area} onChange={handleFormChange} className="form-input" />
+                  {/* [TEMP-AUCTION-CHANGE] #4 & #6 Label changed from "Area / City" to "Village / Gaam" and made required (Original: not required) */}
+                  <label className="form-label">Village / Gaam *</label>
+                  <input required type="text" name="area" value={formData.area} onChange={handleFormChange} className="form-input" />
                 </div>
               </div>
 
@@ -847,30 +864,36 @@ const AdminPlayersPage = () => {
 
               <h3 style={{ color: 'var(--text-main)', marginBottom: '1rem', fontSize: '1.1rem' }}>T-Shirt Details</h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem 1.5rem', marginBottom: '1.5rem' }}>
+                {/* [TEMP-AUCTION-CHANGE] #5 Hide T-Shirt Print Name field
                 <div className="form-group">
                   <label className="form-label">T-Shirt Print Name</label>
                   <input type="text" name="tshirt_name" value={formData.tshirt_name} onChange={handleFormChange} className="form-input" placeholder="e.g. JOHN D." />
                 </div>
+                */}
+                {/* [TEMP-AUCTION-CHANGE] #7 T-Shirt Size required (Original: label "T-Shirt Size", select without required) */}
                 <div className="form-group">
-                  <label className="form-label">T-Shirt Size</label>
-                  <select name="tshirt_size" value={formData.tshirt_size} onChange={handleFormChange} className="form-select">
+                  <label className="form-label">T-Shirt Size *</label>
+                  <select required name="tshirt_size" value={formData.tshirt_size} onChange={handleFormChange} className="form-select">
                     <option value="">Select T-Shirt Size</option>
                     {tshirtSizes.map(size => (
                       <option key={size} value={size}>{size}</option>
                     ))}
                   </select>
                 </div>
+                {/* [TEMP-AUCTION-CHANGE] #5 Hide T-Shirt Number field
                 <div className="form-group">
                   <label className="form-label">T-Shirt Number</label>
                   <input type="text" name="tshirt_number" value={formData.tshirt_number} onChange={handleFormChange} className="form-input" placeholder="e.g. 7" />
                 </div>
+                */}
               </div>
 
               <h3 style={{ color: 'var(--text-main)', marginBottom: '1rem', fontSize: '1.1rem' }}>Documents</h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem 1.5rem', marginBottom: '2rem' }}>
+                {/* [TEMP-AUCTION-CHANGE] #8 Player Photo required (Original: label "Player Photo", input without required) */}
                 <div className="form-group">
-                  <label className="form-label">Player Photo {editingPlayer?.photo_url && '(Uploaded)'}</label>
-                  <input type="file" name="photo" accept="image/*" onChange={handleFormChange} className="form-input" ref={fileInputRef1} />
+                  <label className="form-label">Player Photo * {editingPlayer?.photo_url && '(Uploaded)'}</label>
+                  <input required={!editingPlayer?.photo_url} type="file" name="photo" accept="image/*" onChange={handleFormChange} className="form-input" ref={fileInputRef1} />
                 </div>
                 <div className="form-group">
                   {/* <label className="form-label">Aadhar Card {editingPlayer?.aadhar_card_url && '(Uploaded)'}</label>

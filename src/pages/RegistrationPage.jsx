@@ -25,7 +25,8 @@ const RegistrationPage = () => {
 
   const [formData, setFormData] = useState({
     first_name: '', last_name: '', mobile: '', email: '',
-    dob: '', area: '', gender: '',
+    // [TEMP-AUCTION-CHANGE] #3 Default Gender to 'Male' while Gender field is hidden (Original: gender: '')
+    dob: '', area: '', gender: 'Male',
     player_role: '', batting_style: '', bowling_style: '',
     tshirt_name: '', tshirt_size: '', tshirt_number: '',
     photo: null, aadhar: null
@@ -231,6 +232,16 @@ const RegistrationPage = () => {
         }
       }
 
+      // [TEMP-AUCTION-CHANGE] #2 Date of Birth required (Original: DOB was optional)
+      if (!formData.dob) {
+        throw new Error("Date of Birth is required.");
+      }
+
+      // [TEMP-AUCTION-CHANGE] #6 Address (Village / Gaam) required (Original: area was optional)
+      if (!formData.area || !formData.area.trim()) {
+        throw new Error("Village / Gaam is required.");
+      }
+
       if (!formData.gender) {
         throw new Error("Gender selection is required.");
       }
@@ -253,7 +264,8 @@ const RegistrationPage = () => {
         email: formData.email,
         dob: formData.dob || null,
         area: formData.area || null,
-        gender: formData.gender || null,
+        // [TEMP-AUCTION-CHANGE] #3 Default gender to 'Male' (Original: gender: formData.gender || null)
+        gender: formData.gender || 'Male',
         photo_url,
         aadhar_card_url,
         player_role: formData.player_role,
@@ -617,14 +629,18 @@ const RegistrationPage = () => {
                   style={searchParams.get('invite') ? { backgroundColor: 'rgba(255,255,255,0.05)', cursor: 'not-allowed', color: 'var(--text-muted)' } : {}}
                 />
               </div>
+              {/* [TEMP-AUCTION-CHANGE] #1 Hide Email address field
               <div className="form-group">
                 <label className="form-label">Email address</label>
                 <input type="email" name="email" className="form-input" value={formData.email} onChange={handleChange} />
               </div>
+              */}
+              {/* [TEMP-AUCTION-CHANGE] #2 Date of Birth required (Original: label "Date of Birth", input without required) */}
               <div className="form-group">
-                <label className="form-label">Date of Birth</label>
-                <input type="date" name="dob" className="form-input" value={formData.dob} onChange={handleChange} />
+                <label className="form-label">Date of Birth *</label>
+                <input required type="date" name="dob" className="form-input" value={formData.dob} onChange={handleChange} />
               </div>
+              {/* [TEMP-AUCTION-CHANGE] #3 Hide Gender field (defaults to Male)
               <div className="form-group">
                 <label className="form-label">Gender *</label>
                 <select required name="gender" className="form-select" value={formData.gender} onChange={handleChange}>
@@ -633,13 +649,15 @@ const RegistrationPage = () => {
                   <option value="Female">Female</option>
                 </select>
               </div>
+              */}
             </div>
 
             <h3 style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem', margin: '2rem 0 1.5rem', color: 'var(--accent-gold)' }}>Address</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem 1.5rem' }}>
               <div className="form-group">
-                <label className="form-label">Area / Village / City</label>
-                <input type="text" name="area" className="form-input" value={formData.area} onChange={handleChange} />
+                {/* [TEMP-AUCTION-CHANGE] #4 & #6 Label changed from "Area / Village / City" to "Village / Gaam" and made required (Original: not required) */}
+                <label className="form-label">Village / Gaam *</label>
+                <input required type="text" name="area" className="form-input" value={formData.area} onChange={handleChange} />
               </div>
             </div>
 
@@ -681,10 +699,12 @@ const RegistrationPage = () => {
               <>
                 <h3 style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem', margin: '2rem 0 1.5rem', color: 'var(--accent-gold)' }}>T-Shirt Registration Details</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem 1.5rem' }}>
+                  {/* [TEMP-AUCTION-CHANGE] #5 Hide T-Shirt Print Name field
                   <div className="form-group">
                     <label className="form-label">T-Shirt Print Name *</label>
                     <input required={!!activeAuction?.ask_tshirt_details} type="text" name="tshirt_name" className="form-input" placeholder="Name to print on T-Shirt" value={formData.tshirt_name} onChange={handleChange} />
                   </div>
+                  */}
                   <div className="form-group">
                     <label className="form-label">T-Shirt Size *</label>
                     <select required={!!activeAuction?.ask_tshirt_details} name="tshirt_size" className="form-select" value={formData.tshirt_size} onChange={handleChange}>
@@ -694,10 +714,12 @@ const RegistrationPage = () => {
                       ))}
                     </select>
                   </div>
+                  {/* [TEMP-AUCTION-CHANGE] #5 Hide T-Shirt Number field
                   <div className="form-group">
                     <label className="form-label">T-Shirt Number</label>
                     <input type="text" name="tshirt_number" className="form-input" placeholder="e.g. 7 or 18" value={formData.tshirt_number} onChange={handleChange} />
                   </div>
+                  */}
                 </div>
               </>
             )}
