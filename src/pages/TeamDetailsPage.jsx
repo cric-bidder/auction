@@ -229,7 +229,8 @@ const TeamDetailsPage = () => {
                 const name = `${p.players?.first_name || ''} ${p.players?.last_name || ''}`.trim();
                 const mob = p.players?.mobile;
                 const role = p.players?.player_role || 'Icon';
-                msg += `• ${name}${mob ? ` - 📞 ${mob}` : ''} (${role})\n`;
+                const price = p.sold_price ? ` - ₹${p.sold_price.toLocaleString('en-IN')}` : '';
+                msg += `• ${name}${mob ? ` - 📞 ${mob}` : ''} (${role})${price}\n`;
             });
             msg += `\n`;
         }
@@ -323,7 +324,8 @@ const TeamDetailsPage = () => {
                 const name = `${p.players?.first_name || ''} ${p.players?.last_name || ''}`.trim();
                 const mob = p.players?.mobile;
                 const role = p.players?.player_role || 'Icon';
-                msg += `• ${name}${mob ? ` - 📞 ${mob}` : ''} (${role})\n`;
+                const price = p.sold_price ? ` - ₹${p.sold_price.toLocaleString('en-IN')}` : '';
+                msg += `• ${name}${mob ? ` - 📞 ${mob}` : ''} (${role})${price}\n`;
             });
             msg += `\n`;
         }
@@ -649,6 +651,7 @@ const TeamDetailsPage = () => {
                             const teamIcons = teamSquad.filter(p => p.is_icon && !isCaptOrVc(p)).map(p => ({
                                 id: p.id,
                                 name: `${p.players?.first_name || ''} ${p.players?.last_name || ''}`.trim() || 'Icon Player',
+                                price: p.sold_price || 0,
                                 role: p.players?.player_role || 'Icon'
                             }));
 
@@ -805,9 +808,13 @@ const TeamDetailsPage = () => {
                                                 <div>
                                                     <span style={{ fontSize: '0.7rem', color: 'var(--accent-gold)', fontWeight: 'bold', textTransform: 'uppercase', display: 'block', marginBottom: '0.25rem' }}>Icons ({teamIcons.length})</span>
                                                     {teamIcons.map(p => (
-                                                        <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-main)' }}>
+                                                        <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--text-main)' }}>
                                                             <span>{p.name}</span>
-                                                            <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{p.role}</span>
+                                                            {Number(p.price) > 0 ? (
+                                                                <IndianCurrencyDisplay amount={p.price} size="xs" color="var(--accent-gold)" align="right" />
+                                                            ) : (
+                                                                <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{p.role}</span>
+                                                            )}
                                                         </div>
                                                     ))}
                                                 </div>
@@ -873,6 +880,7 @@ const TeamDetailsPage = () => {
                             const teamIcons = teamSquad.filter(p => p.is_icon && !isCaptOrVc(p)).map(p => ({
                                 id: p.id,
                                 name: `${p.players?.first_name || ''} ${p.players?.last_name || ''}`.trim() || 'Icon Player',
+                                price: p.sold_price || 0,
                                 role: p.players?.player_role || 'Icon'
                             }));
 
@@ -1006,9 +1014,13 @@ const TeamDetailsPage = () => {
                                             <div>
                                                 <span style={{ fontSize: '0.7rem', color: 'var(--accent-gold)', fontWeight: 'bold', textTransform: 'uppercase', display: 'block', marginBottom: '0.4rem', borderBottom: '1px solid rgba(255,215,0,0.1)', paddingBottom: '0.2rem' }}>Icons ({teamIcons.length})</span>
                                                 {teamIcons.length === 0 ? <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic', margin: 0 }}>None</p> : teamIcons.map(p => (
-                                                    <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', padding: '0.15rem 0' }}>
+                                                    <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', padding: '0.15rem 0' }}>
                                                         <span>{p.name}</span>
-                                                        <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>{p.role}</span>
+                                                        {Number(p.price) > 0 ? (
+                                                            <IndianCurrencyDisplay amount={p.price} size="xs" color="var(--accent-gold)" align="right" />
+                                                        ) : (
+                                                            <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>{p.role}</span>
+                                                        )}
                                                     </div>
                                                 ))}
                                             </div>
@@ -1278,6 +1290,9 @@ const TeamDetailsPage = () => {
                                                                     {p.players.player_role.toUpperCase()} {p.players.mobile ? `| 📞 ${p.players.mobile}` : ''}
                                                                 </div>
                                                             </div>
+                                                            {Number(p.sold_price) > 0 && (
+                                                              <IndianCurrencyDisplay amount={p.sold_price} size="sm" color="var(--accent-green)" align="right" />
+                                                            )}
                                                         </Link>
                                                     ))}
                                                 </div>

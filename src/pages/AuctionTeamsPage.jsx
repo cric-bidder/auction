@@ -45,6 +45,9 @@ const AuctionTeamsPage = () => {
   };
   const [formData, setFormData] = useState(initialFormState);
   const [teamGenderFilter, setTeamGenderFilter] = useState('ALL');
+  const [selectedIconByTeam, setSelectedIconByTeam] = useState({});
+  const [iconPriceByTeam, setIconPriceByTeam] = useState({});
+  const [editingIconPrices, setEditingIconPrices] = useState({});
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -106,8 +109,14 @@ const AuctionTeamsPage = () => {
         const mappedIcons = (apData || []).filter(ap => ap.is_icon).map(ap => ({
            auction_player_id: ap.id,
            team_id: ap.team_id,
+           sold_price: Number(ap.sold_price) || 0,
            ...ap.players
         }));
+        const initialIconPrices = {};
+        mappedIcons.forEach(ic => {
+          initialIconPrices[ic.auction_player_id] = ic.sold_price ? String(ic.sold_price) : '0';
+        });
+        setEditingIconPrices(initialIconPrices);
         const mappedOwners = (apData || []).filter(ap => ap.is_owner).map(ap => ({
            auction_player_id: ap.id,
            team_id: ap.owner_team_id || ap.previous_bid_team_id || ap.team_id,
@@ -392,41 +401,78 @@ const AuctionTeamsPage = () => {
     }
   };
 
-  const assignIconPlayer = async (auctionPlayerId, teamId) => {
+  const getTeamBudgetInfo = (teamId, excludePlayerId = null) => {
+    const maxBudget = Number(activeAuction?.max_budget) || 0;
+    const spent = allAuctionPlayers
+      .filter(ap => ap.team_id == teamId && ap.id != excludePlayerId)
+      .reduce((sum, ap) => sum + (Number(ap.sold_price) || 0), 0);
+    return {
+      maxBudget,
+      spent,
+      remaining: maxBudget > 0 ? Math.max(0, maxBudget - spent) : Infinity
+    };
+  };
+
+  const assignIconPlayer = async (auctionPlayerId, teamId, iconPriceInput = 0) => {
+    if (!auctionPlayerId) return;
     try {
       setActionLoading(true);
-      
+      let finalPrice = 0;
+
       if (!teamId) {
         await clearLeadershipIfRemoved(auctionPlayerId);
       } else if (activeAuction) {
+        const isAlreadyAssignedToTeam = iconPlayers.some(
+          p => p.auction_player_id == auctionPlayerId && p.team_id == teamId
+        );
         const teamIconsCount = iconPlayers.filter(p => p.team_id == teamId).length;
         const maxIcons = activeAuction.number_of_icon !== null && activeAuction.number_of_icon !== undefined
             ? parseInt(activeAuction.number_of_icon)
             : 999;
-            
-        if (teamIconsCount >= maxIcons) {
+
+        if (!isAlreadyAssignedToTeam && teamIconsCount >= maxIcons) {
             alert(`Cannot assign more than ${maxIcons} icon players to this team.`);
             setActionLoading(false);
             return;
         }
+
+        if (activeAuction.is_icon_paid) {
+          const parsedPrice = Number(iconPriceInput);
+          if (iconPriceInput === '' || iconPriceInput === null || iconPriceInput === undefined || Number.isNaN(parsedPrice) || parsedPrice < 0) {
+            alert('Please enter a valid non-negative price (₹) for this icon player.');
+            setActionLoading(false);
+            return;
+          }
+          const { maxBudget, remaining } = getTeamBudgetInfo(teamId, auctionPlayerId);
+          if (maxBudget > 0 && parsedPrice > remaining) {
+            alert(`Cannot set icon price ₹${parsedPrice.toLocaleString('en-IN')}! Team only has ₹${remaining.toLocaleString('en-IN')} remaining out of ₹${maxBudget.toLocaleString('en-IN')}.`);
+            setActionLoading(false);
+            return;
+          }
+          finalPrice = parsedPrice;
+        }
       }
 
-      // Icon player is retained by assigned team at 0 cost and excluded from live auction
+      // Icon player is retained by assigned team (at ₹0 or fixed pre-decided price) and excluded from live auction
       const updatePayload = {
         is_icon: teamId ? true : false,
         is_owner: false,
         team_id: teamId || null,
         auction_status: null,
-        sold_price: 0
+        sold_price: teamId ? finalPrice : 0
       };
 
       const { error } = await supabase
         .from('auction_players')
         .update(updatePayload)
         .eq('id', auctionPlayerId);
-        
+
       if (error) throw error;
-      
+
+      if (teamId) {
+        setSelectedIconByTeam(prev => ({ ...prev, [teamId]: '' }));
+        setIconPriceByTeam(prev => ({ ...prev, [teamId]: '' }));
+      }
       await fetchData();
     } catch (err) {
       console.error(err);
@@ -594,6 +640,7 @@ const AuctionTeamsPage = () => {
 
                     const maxOwners = activeAuction?.number_of_owner !== null && activeAuction?.number_of_owner !== undefined ? parseInt(activeAuction.number_of_owner) : 999;
                     const canAddMoreOwners = combinedTeamOwners.length < maxOwners;
+                    const { maxBudget, spent: teamSpent, remaining: teamRemaining } = getTeamBudgetInfo(team.id);
                     
                     return (
                       <div key={team.id} style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid var(--glass-border)', borderRadius: '8px', overflow: 'hidden' }}>
@@ -626,6 +673,11 @@ const AuctionTeamsPage = () => {
                                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                                     Icons: {teamIcons.length}/{maxIcons > 100 ? '∞' : maxIcons} | Owners: {combinedTeamOwners.length}/{maxOwners > 100 ? '∞' : maxOwners}
                                 </div>
+                                {activeAuction?.is_icon_paid && maxBudget > 0 && (
+                                  <div style={{ fontSize: '0.78rem', color: 'var(--accent-green)', marginTop: '0.2rem', fontWeight: '600' }}>
+                                    Purse Left: ₹{teamRemaining.toLocaleString('en-IN')} <span style={{ color: 'var(--text-muted)', fontWeight: 'normal' }}>(Spent: ₹{teamSpent.toLocaleString('en-IN')})</span>
+                                  </div>
+                                )}
                             </div>
                             <div>
                                 <button disabled={actionLoading} onClick={() => handleEditClick(team)} className="btn btn-outline" style={{ padding: '0.3rem 0.6rem', fontSize: '0.7rem', marginRight: '0.5rem' }}>Edit</button>
@@ -779,29 +831,60 @@ const AuctionTeamsPage = () => {
                             ) : (
                                 <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1.5rem 0', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                     {teamIcons.map(p => (
-                                        <li key={p.auction_player_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,215,0,0.05)', padding: '0.5rem 0.8rem', borderRadius: '4px', border: '1px solid rgba(255,215,0,0.2)' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                                                {p.photo_url ? (
-                                                    <img src={getOptimizedImageUrl(p.photo_url, 100)} alt="Player" style={{ width: 30, height: 30, objectFit: 'contain', backgroundColor: '#0f172a', borderRadius: '50%' }} />
-                                                ) : (
-                                                    <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 'bold', color: '#fff' }}>
-                                                        {getPlayerInitials(p)}
-                                                    </div>
-                                                )}
-                                                <span style={{ fontWeight: 'bold', fontSize: '0.9rem' }}>
-                                                    {p.first_name} {p.last_name}
-                                                    {team.captain_id == p.auction_player_id && <span style={{ marginLeft: '0.4rem', color: 'var(--accent-gold)', fontSize: '0.75rem' }}>👑 (C)</span>}
-                                                    {team.vice_captain_id == p.auction_player_id && <span style={{ marginLeft: '0.4rem', color: 'var(--accent-green)', fontSize: '0.75rem' }}>⭐ (VC)</span>}
-                                                </span>
+                                        <li key={p.auction_player_id} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'rgba(255,215,0,0.05)', padding: '0.6rem 0.8rem', borderRadius: '4px', border: '1px solid rgba(255,215,0,0.2)' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
+                                                  {p.photo_url ? (
+                                                      <img src={getOptimizedImageUrl(p.photo_url, 100)} alt="Player" style={{ width: 30, height: 30, objectFit: 'contain', backgroundColor: '#0f172a', borderRadius: '50%' }} />
+                                                  ) : (
+                                                      <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 'bold', color: '#fff' }}>
+                                                          {getPlayerInitials(p)}
+                                                      </div>
+                                                  )}
+                                                  <div style={{ minWidth: 0 }}>
+                                                    <span style={{ fontWeight: 'bold', fontSize: '0.9rem' }}>
+                                                        {p.first_name} {p.last_name}
+                                                        {team.captain_id == p.auction_player_id && <span style={{ marginLeft: '0.4rem', color: 'var(--accent-gold)', fontSize: '0.75rem' }}>👑 (C)</span>}
+                                                        {team.vice_captain_id == p.auction_player_id && <span style={{ marginLeft: '0.4rem', color: 'var(--accent-green)', fontSize: '0.75rem' }}>⭐ (VC)</span>}
+                                                    </span>
+                                                    {activeAuction?.is_icon_paid && (
+                                                      <div style={{ fontSize: '0.75rem', color: 'var(--accent-green)', fontWeight: 'bold' }}>
+                                                        Fixed Price: ₹{(p.sold_price || 0).toLocaleString('en-IN')}
+                                                      </div>
+                                                    )}
+                                                  </div>
+                                              </div>
+                                              <button 
+                                                  onClick={() => assignIconPlayer(p.auction_player_id, null)} 
+                                                  className="btn btn-outline" 
+                                                  style={{ padding: '0.2rem 0.5rem', fontSize: '0.7rem', borderColor: '#f59e0b', color: '#f59e0b', flexShrink: 0 }}
+                                                  disabled={actionLoading}
+                                              >
+                                                  Remove
+                                              </button>
                                             </div>
-                                            <button 
-                                                onClick={() => assignIconPlayer(p.auction_player_id, null)} 
-                                                className="btn btn-outline" 
-                                                style={{ padding: '0.2rem 0.5rem', fontSize: '0.7rem', borderColor: '#f59e0b', color: '#f59e0b' }}
-                                                disabled={actionLoading}
-                                            >
-                                                Remove
-                                            </button>
+                                            {activeAuction?.is_icon_paid && (
+                                              <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', paddingTop: '0.35rem', borderTop: '1px solid rgba(255,215,0,0.12)' }}>
+                                                <input
+                                                  type="number"
+                                                  min="0"
+                                                  className="form-input"
+                                                  placeholder="Icon Price (₹)"
+                                                  value={editingIconPrices[p.auction_player_id] ?? String(p.sold_price || 0)}
+                                                  onChange={(e) => setEditingIconPrices(prev => ({ ...prev, [p.auction_player_id]: e.target.value }))}
+                                                  style={{ flex: 1, padding: '0.3rem 0.5rem', fontSize: '0.8rem' }}
+                                                />
+                                                <button
+                                                  type="button"
+                                                  disabled={actionLoading}
+                                                  onClick={() => assignIconPlayer(p.auction_player_id, team.id, editingIconPrices[p.auction_player_id] ?? 0)}
+                                                  className="btn btn-primary"
+                                                  style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }}
+                                                >
+                                                  Update Price
+                                                </button>
+                                              </div>
+                                            )}
                                         </li>
                                     ))}
                                 </ul>
@@ -811,20 +894,60 @@ const AuctionTeamsPage = () => {
                             {canAddMoreIcons && unassignedIcons.length > 0 && (
                                 <div style={{ marginTop: '1rem' }}>
                                     <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>Assign New Icon Player:</label>
-                                    <select 
-                                        className="form-select" 
-                                        style={{ width: '100%', fontSize: '0.9rem' }}
-                                        value=""
-                                        onChange={(e) => assignIconPlayer(e.target.value, team.id)}
-                                        disabled={actionLoading}
-                                    >
-                                        <option value="" disabled>-- Select Unassigned Icon Player --</option>
-                                        {unassignedIcons.map(p => (
-                                            <option key={p.auction_player_id} value={p.auction_player_id}>
-                                                {p.first_name} {p.last_name} ({p.player_role})
-                                            </option>
-                                        ))}
-                                    </select>
+                                    {activeAuction?.is_icon_paid ? (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                                        <select 
+                                            className="form-select" 
+                                            style={{ width: '100%', fontSize: '0.9rem' }}
+                                            value={selectedIconByTeam[team.id] || ''}
+                                            onChange={(e) => setSelectedIconByTeam(prev => ({ ...prev, [team.id]: e.target.value }))}
+                                            disabled={actionLoading}
+                                        >
+                                            <option value="" disabled>-- Select Unassigned Icon Player --</option>
+                                            {unassignedIcons.map(p => (
+                                                <option key={p.auction_player_id} value={p.auction_player_id}>
+                                                    {p.first_name} {p.last_name} ({p.player_role})
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            className="form-input"
+                                            placeholder="Icon Fixed Price (₹)"
+                                            value={iconPriceByTeam[team.id] ?? ''}
+                                            onChange={(e) => setIconPriceByTeam(prev => ({ ...prev, [team.id]: e.target.value }))}
+                                            style={{ flex: 1, fontSize: '0.88rem', padding: '0.45rem 0.65rem' }}
+                                            disabled={actionLoading}
+                                          />
+                                          <button
+                                            type="button"
+                                            className="btn btn-primary"
+                                            style={{ padding: '0.45rem 1rem', fontSize: '0.85rem', whiteSpace: 'nowrap' }}
+                                            disabled={actionLoading || !selectedIconByTeam[team.id]}
+                                            onClick={() => assignIconPlayer(selectedIconByTeam[team.id], team.id, iconPriceByTeam[team.id])}
+                                          >
+                                            Assign Icon
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <select 
+                                          className="form-select" 
+                                          style={{ width: '100%', fontSize: '0.9rem' }}
+                                          value=""
+                                          onChange={(e) => assignIconPlayer(e.target.value, team.id, 0)}
+                                          disabled={actionLoading}
+                                      >
+                                          <option value="" disabled>-- Select Unassigned Icon Player --</option>
+                                          {unassignedIcons.map(p => (
+                                              <option key={p.auction_player_id} value={p.auction_player_id}>
+                                                  {p.first_name} {p.last_name} ({p.player_role})
+                                              </option>
+                                          ))}
+                                      </select>
+                                    )}
                                 </div>
                             )}
                             

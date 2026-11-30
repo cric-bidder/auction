@@ -192,10 +192,10 @@ const StatsPage = () => {
         topBuysGrid.push(null);
     }
 
-    // Sort all players: sold players first (sorted descending by price), then unsold, then pending
+    // Sort all players: sold / paid icon players first (sorted descending by price), then unsold, then pending
     const allPlayersSorted = [...players].sort((a, b) => {
-        const aSold = a.auction_status === 'sold';
-        const bSold = b.auction_status === 'sold';
+        const aSold = a.auction_status === 'sold' || (a.is_icon && a.team_id && Number(a.sold_price) > 0);
+        const bSold = b.auction_status === 'sold' || (b.is_icon && b.team_id && Number(b.sold_price) > 0);
 
         if (aSold && !bSold) return -1;
         if (!aSold && bSold) return 1;
@@ -433,7 +433,7 @@ const StatsPage = () => {
                                     <tbody>
                                         {filteredAllPlayers.map((p, idx) => {
                                             const team = teamMap[p.team_id];
-                                            const isSold = p.auction_status === 'sold';
+                                            const isSold = p.auction_status === 'sold' || (p.is_icon && p.team_id && Number(p.sold_price) > 0);
                                             const fallbackAvatar = `https://ui-avatars.com/api/?name=${p.players?.first_name}+${p.players?.last_name}&background=1f2937&color=39ff14&size=128`;
                                             const imageUrl = p.players?.photo_url ? getOptimizedImageUrl(p.players.photo_url, 100) : fallbackAvatar;
 

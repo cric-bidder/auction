@@ -48,7 +48,8 @@ const AuctionPage = () => {
     ask_tshirt_details: false,
     youtube_live_url: '',
     is_live_streaming: false,
-    is_separate_gender: false
+    is_separate_gender: false,
+    is_icon_paid: false
   };
 
   const [formData, setFormData] = useState(initialFormState);
@@ -105,6 +106,7 @@ const AuctionPage = () => {
       youtube_live_url: auction.youtube_live_url || '',
       is_live_streaming: auction.is_live_streaming || false,
       is_separate_gender: auction.is_separate_gender || false,
+      is_icon_paid: auction.is_icon_paid || false,
       logo: null, // Don't reload file objects
       qr_code: null
     });
@@ -160,6 +162,7 @@ const AuctionPage = () => {
         youtube_live_url: formData.youtube_live_url || null,
         is_live_streaming: !!formData.is_live_streaming,
         is_separate_gender: !!formData.is_separate_gender,
+        is_icon_paid: !!formData.is_icon_paid,
         per_player_fees: formData.per_player_fees ? parseFloat(formData.per_player_fees) : null,
         number_of_teams: formData.number_of_teams ? parseInt(formData.number_of_teams, 10) : null,
         number_of_icon: formData.number_of_icon ? parseInt(formData.number_of_icon, 10) : null,
@@ -321,6 +324,18 @@ const AuctionPage = () => {
                   If enabled, you can assign teams as Male/Female and switch between Male and Female bidding sessions during Live Auction & Random Draw within this single auction.
                 </span>
               </div>
+              <div className="form-group" style={{ gridColumn: '1 / -1', background: 'rgba(57,255,20,0.04)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(57,255,20,0.2)' }}>
+                <label className="form-label" style={{ color: 'var(--accent-green)', fontWeight: 'bold' }}>
+                  Icon Player Pricing Mode
+                </label>
+                <select name="is_icon_paid" value={formData.is_icon_paid ? "true" : "false"} onChange={(e) => setFormData(prev => ({ ...prev, is_icon_paid: e.target.value === "true" }))} className="form-select">
+                  <option value="false">Free / Retained at ₹0 (Default - No budget deduction)</option>
+                  <option value="true">Pre-Decided Fixed Price (Deducts from each team's budget)</option>
+                </select>
+                <span className="text-muted" style={{ fontSize: '0.8rem', display: 'block', marginTop: '0.3rem' }}>
+                  If enabled, organizers can assign a different pre-decided price for each team's icon player(s) on the Teams page before the auction starts, and that amount is deducted from the team's budget.
+                </span>
+              </div>
               <div className="form-group">
                 <label className="form-label">Auction Logo {editingAuction?.auction_logo && '(Uploaded)'}</label>
                 <input type="file" name="logo" accept="image/*" onChange={handleChange} className="form-input" ref={fileInputRef} />
@@ -396,6 +411,13 @@ const AuctionPage = () => {
                           <td style={{ padding: '1rem' }}>
                             <div>Teams: <span style={{ fontWeight: 'bold' }}>{a.number_of_teams || 0}</span></div>
                             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Icons/Team: {a.number_of_icon || 0} | Owners/Team: {a.number_of_owner || 0}</div>
+                            {a.is_icon_paid && (
+                              <div style={{ marginTop: '0.2rem' }}>
+                                <span style={{ padding: '0.15rem 0.5rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(255,215,0,0.15)', color: 'var(--accent-gold)', border: '1px solid rgba(255,215,0,0.3)' }}>
+                                  ⭐ Paid Icons
+                                </span>
+                              </div>
+                            )}
                           </td>
                           <td style={{ padding: '1rem' }}>
                             <div>Budget: <span style={{ fontWeight: 'bold' }}>{a.max_budget ? `₹${a.max_budget}` : '-'}</span></div>

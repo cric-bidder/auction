@@ -501,9 +501,13 @@ const TeamBudgetPage = () => {
                                                         <div>
                                                             <span style={{ fontSize: '0.7rem', color: 'var(--accent-gold)', fontWeight: 'bold', textTransform: 'uppercase', display: 'block', marginBottom: '0.25rem' }}>Icons</span>
                                                             {icons.map(p => (
-                                                                <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-main)' }}>
+                                                                <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', alignItems: 'center', color: 'var(--text-main)' }}>
                                                                     <span>{p.players.first_name} {p.players.last_name}</span>
-                                                                    <span style={{ color: 'var(--accent-gold)', fontSize: '0.75rem' }}>⭐ Retained (₹0)</span>
+                                                                    {Number(p.sold_price) > 0 ? (
+                                                                        <IndianCurrencyDisplay amount={p.sold_price} size="xs" color="var(--accent-gold)" align="right" />
+                                                                    ) : (
+                                                                        <span style={{ color: 'var(--accent-gold)', fontSize: '0.75rem' }}>⭐ Retained (₹0)</span>
+                                                                    )}
                                                                 </div>
                                                             ))}
                                                         </div>
@@ -659,9 +663,13 @@ const TeamBudgetPage = () => {
                                                     <div>
                                                         <span style={{ fontSize: '0.7rem', color: 'var(--accent-gold)', fontWeight: 'bold', textTransform: 'uppercase', display: 'block', marginBottom: '0.4rem', borderBottom: '1px solid rgba(255,215,0,0.1)', paddingBottom: '0.2rem' }}>Icons ({icons.length})</span>
                                                         {icons.length === 0 ? <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic', margin: 0 }}>None</p> : icons.map(p => (
-                                                            <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', padding: '0.15rem 0' }}>
+                                                            <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', padding: '0.15rem 0' }}>
                                                                 <span>{p.players.first_name} {p.players.last_name}</span>
-                                                                <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{p.players.player_role}</span>
+                                                                {Number(p.sold_price) > 0 ? (
+                                                                    <IndianCurrencyDisplay amount={p.sold_price} size="xs" color="var(--accent-gold)" align="right" />
+                                                                ) : (
+                                                                    <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{p.players.player_role}</span>
+                                                                )}
                                                             </div>
                                                         ))}
                                                     </div>
