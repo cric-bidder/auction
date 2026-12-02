@@ -123,7 +123,9 @@ const LiveAuctionProjectorPage = () => {
                     .eq('auction_code', auctionCode)
                     .maybeSingle();
                 auctionData = data;
-            } else {
+            }
+
+            if (!auctionData) {
                 const { data, error } = await supabase
                     .from('auctions')
                     .select('*')
@@ -136,6 +138,8 @@ const LiveAuctionProjectorPage = () => {
                 setTeams([]);
                 setActivePlayer(null);
                 setAllAuctionPlayers([]);
+                setSponsors([]);
+                sponsorsLoadedRef.current = false;
                 return;
             }
 
@@ -1093,7 +1097,9 @@ const LiveAuctionProjectorPage = () => {
                                 Select Live Projector
                             </h1>
                             <p style={{ color: 'rgba(255, 255, 255, 0.6)', margin: 0, fontSize: 'clamp(0.9rem, 1.5vw, 1.1rem)' }}>
-                                Choose an ongoing tournament to launch the real-time live auction projector screen.
+                                {auctionCode
+                                    ? `No tournament found for code "${auctionCode}". Choose an ongoing tournament below:`
+                                    : 'Choose an ongoing tournament to launch the real-time live auction projector screen.'}
                             </p>
                         </div>
 

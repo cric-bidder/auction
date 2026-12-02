@@ -8,11 +8,38 @@ import CleanAuctionModal from '../components/CleanAuctionModal';
 
 const getAuctionInitials = (name) => {
   if (!name) return '';
-  const words = name.trim().split(/\s+/);
+  const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 1) {
     return words[0].slice(0, 2).toUpperCase();
   }
-  return words.map(w => w.charAt(0)).join('').toUpperCase();
+  return words.map(w => w.charAt(0)).join('').slice(0, 2).toUpperCase();
+};
+
+const STATUS_BADGE_MAP = {
+  running: {
+    label: 'Running (Live)',
+    bg: 'rgba(57, 255, 20, 0.16)',
+    color: 'var(--accent-green)',
+    border: 'rgba(57, 255, 20, 0.4)'
+  },
+  registration_open: {
+    label: 'Registration Open',
+    bg: 'rgba(56, 189, 248, 0.16)',
+    color: '#38bdf8',
+    border: 'rgba(56, 189, 248, 0.4)'
+  },
+  completed: {
+    label: 'Completed',
+    bg: 'rgba(255, 255, 255, 0.08)',
+    color: '#cbd5e1',
+    border: 'rgba(255, 255, 255, 0.2)'
+  },
+  draft: {
+    label: 'Draft (Hidden)',
+    bg: 'rgba(245, 158, 11, 0.15)',
+    color: '#fbbf24',
+    border: 'rgba(245, 158, 11, 0.35)'
+  }
 };
 
 const AuctionPage = () => {
@@ -22,9 +49,13 @@ const AuctionPage = () => {
   const [formError, setFormError] = useState('');
 
   const [auctionsList, setAuctionsList] = useState([]);
+  const [showForm, setShowForm] = useState(false);
   const [editingAuction, setEditingAuction] = useState(null);
   const [auctionToClean, setAuctionToClean] = useState(null);
   const [showCleanModal, setShowCleanModal] = useState(false);
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   const fileInputRef = useRef(null);
   const qrInputRef = useRef(null);
@@ -61,7 +92,7 @@ const AuctionPage = () => {
         .from('auctions')
         .select('*')
         .order('created_at', { ascending: false });
-        
+
       if (error) throw error;
       setAuctionsList(data || []);
     } catch (err) {
@@ -75,6 +106,11 @@ const AuctionPage = () => {
     fetchAuctions();
   }, []);
 
+  const resetFileInputs = () => {
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (qrInputRef.current) qrInputRef.current.value = '';
+  };
+
   const handleChange = (e) => {
     const { name, value, files, type, checked } = e.target;
     if (files) {
@@ -84,6 +120,16 @@ const AuctionPage = () => {
     } else {
       setFormData(prev => ({ ...prev, [name]: value }));
     }
+  };
+
+  const handleAddClick = () => {
+    setEditingAuction(null);
+    setFormData(initialFormState);
+    setSuccessMsg('');
+    setFormError('');
+    resetFileInputs();
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleEditClick = (auction) => {
@@ -107,23 +153,21 @@ const AuctionPage = () => {
       is_live_streaming: auction.is_live_streaming || false,
       is_separate_gender: auction.is_separate_gender || false,
       is_icon_paid: auction.is_icon_paid || false,
-      logo: null, // Don't reload file objects
+      logo: null,
       qr_code: null
     });
     setSuccessMsg('');
     setFormError('');
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    if (qrInputRef.current) qrInputRef.current.value = "";
-    
+    resetFileInputs();
+    setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleCancelEdit = () => {
+  const handleCancelForm = () => {
+    setShowForm(false);
     setEditingAuction(null);
     setFormData(initialFormState);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    if (qrInputRef.current) qrInputRef.current.value = "";
-    setSuccessMsg('');
+    resetFileInputs();
     setFormError('');
   };
 
@@ -143,7 +187,7 @@ const AuctionPage = () => {
         }
         auction_logo = await uploadToCloudinary(formData.logo);
       }
-      
+
       if (formData.qr_code) {
         if (qr_code_url) {
           await deleteFromCloudinary(qr_code_url);
@@ -175,7 +219,6 @@ const AuctionPage = () => {
       };
 
       if (editingAuction) {
-        // UPDATE
         const { error } = await supabase
           .from('auctions')
           .update(payload)
@@ -184,7 +227,6 @@ const AuctionPage = () => {
         if (error) throw error;
         setSuccessMsg(`Auction "${formData.auction_name}" updated successfully!`);
       } else {
-        // INSERT
         const { error } = await supabase
           .from('auctions')
           .insert([payload]);
@@ -195,314 +237,502 @@ const AuctionPage = () => {
 
       setFormData(initialFormState);
       setEditingAuction(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      if (qrInputRef.current) qrInputRef.current.value = "";
-      
-      await fetchAuctions(); // Refresh list
+      setShowForm(false);
+      resetFileInputs();
 
+      await fetchAuctions();
     } catch (err) {
       console.error(err);
-      setFormError(err.message || 'Failed to save auction. Ensure QR Code column exists.');
+      setFormError(err.message || 'Failed to save auction. Ensure all required columns exist in Supabase.');
     } finally {
       setSubmitting(false);
     }
   };
 
+  const filteredAuctions = auctionsList.filter(a => {
+    const matchesStatus = statusFilter === 'all' || a.status === statusFilter;
+    const low = searchTerm.toLowerCase().trim();
+    const matchesSearch = !low ||
+      (a.auction_name || '').toLowerCase().includes(low) ||
+      (a.auction_code || '').toLowerCase().includes(low) ||
+      (a.venue || '').toLowerCase().includes(low);
+    return matchesStatus && matchesSearch;
+  });
+
+  const liveCount = auctionsList.filter(a => a.status === 'running').length;
+  const openCount = auctionsList.filter(a => a.status === 'registration_open').length;
+  const draftCount = auctionsList.filter(a => a.status === 'draft').length;
+  const completedCount = auctionsList.filter(a => a.status === 'completed').length;
+
   return (
     <div className="flex-col min-h-screen">
       <div className="spotlight"></div>
-      <PageHeader title="Auction Management" subtitle="Create, Edit, and Manage Events" showLogos={false} />
-      
-      <main className="container" style={{ padding: '2rem 1rem 4rem', zIndex: 1, position: 'relative' }}>
-        <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: '2rem' }}>
-          <Link to="/admin" className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}>← Back to Admin</Link>
-        </div>
+      <PageHeader title="Auction Management" subtitle="Create, Update, and Manage Tournaments" showLogos={false} />
 
-        {/* TOP FORM SECTION */}
-        <div className="glass-panel" style={{ padding: '2.5rem', maxWidth: '800px', margin: '0 auto 3rem' }}>
-          <h2 style={{ color: 'var(--accent-gold)', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            {editingAuction ? 'Edit Auction' : 'Create New Auction'}
-            {editingAuction && (
-              <button type="button" onClick={handleCancelEdit} className="btn btn-outline" style={{ padding: '0.3rem 0.6rem', fontSize: '0.8rem' }}>
-                Cancel Edit
+      <main className="container" style={{ width: '100%', padding: '2rem 1rem 4rem', zIndex: 1, position: 'relative', maxWidth: '1200px' }}>
+        {/* Top Action Toolbar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <Link to="/admin" className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}>
+              ← Back to Admin
+            </Link>
+            {!showForm && (
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <span style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid var(--glass-border)', padding: '0.3rem 0.75rem', borderRadius: '20px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Total: <strong style={{ color: 'var(--accent-gold)' }}>{auctionsList.length}</strong>
+                </span>
+                {liveCount > 0 && (
+                  <span style={{ background: 'rgba(57,255,20,0.12)', border: '1px solid rgba(57,255,20,0.3)', padding: '0.3rem 0.75rem', borderRadius: '20px', fontSize: '0.8rem', color: 'var(--accent-green)' }}>
+                    Live: <strong>{liveCount}</strong>
+                  </span>
+                )}
+                {openCount > 0 && (
+                  <span style={{ background: 'rgba(56,189,248,0.12)', border: '1px solid rgba(56,189,248,0.3)', padding: '0.3rem 0.75rem', borderRadius: '20px', fontSize: '0.8rem', color: '#38bdf8' }}>
+                    Open: <strong>{openCount}</strong>
+                  </span>
+                )}
+                {draftCount > 0 && (
+                  <span style={{ background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.3)', padding: '0.3rem 0.75rem', borderRadius: '20px', fontSize: '0.8rem', color: '#fbbf24' }}>
+                    Draft: <strong>{draftCount}</strong>
+                  </span>
+                )}
+                {completedCount > 0 && (
+                  <span style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.2)', padding: '0.3rem 0.75rem', borderRadius: '20px', fontSize: '0.8rem', color: '#cbd5e1' }}>
+                    Done: <strong>{completedCount}</strong>
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+            {!showForm ? (
+              <button
+                type="button"
+                onClick={handleAddClick}
+                className="btn btn-primary"
+                style={{ padding: '0.6rem 1.25rem', fontSize: '0.95rem', fontWeight: 'bold', background: 'var(--accent-gold)', color: '#000' }}
+              >
+                + Add Auction
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleCancelForm}
+                className="btn btn-outline"
+                style={{ padding: '0.55rem 1.1rem', fontSize: '0.9rem' }}
+              >
+                ← Back to Auctions List
               </button>
             )}
-          </h2>
-          
-          {successMsg && <div style={{ background: 'rgba(57, 255, 20, 0.1)', border: '1px solid var(--accent-green)', color: 'var(--accent-green)', padding: '1rem', borderRadius: '4px', marginBottom: '1.5rem' }}>{successMsg}</div>}
-          {formError && <div style={{ background: 'rgba(255,0,0,0.1)', border: '1px solid #ff4444', color: '#ff4444', padding: '1rem', borderRadius: '4px', marginBottom: '1.5rem' }}>{formError}</div>}
+          </div>
+        </div>
 
-          <form onSubmit={handleSubmit}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem 1.5rem' }}>
-              <div className="form-group">
-                <label className="form-label">Auction Name *</label>
-                <input required type="text" name="auction_name" value={formData.auction_name} onChange={handleChange} className="form-input" placeholder="e.g. IPL 2026" />
+        {/* Feedback Banners */}
+        {successMsg && (
+          <div style={{ background: 'rgba(57, 255, 20, 0.12)', border: '1px solid var(--accent-green)', color: 'var(--accent-green)', padding: '1rem 1.25rem', borderRadius: '8px', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+            <span>✅ {successMsg}</span>
+            <button type="button" onClick={() => setSuccessMsg('')} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '1.1rem' }}>✕</button>
+          </div>
+        )}
+
+        {showForm ? (
+          /* CREATE / UPDATE FORM VIEW */
+          <div className="glass-panel responsive-padding" style={{ width: '100%', maxWidth: '860px', margin: '0 auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.85rem', marginBottom: '1.75rem', gap: '1rem', flexWrap: 'wrap' }}>
+              <div>
+                <h2 style={{ color: 'var(--accent-gold)', margin: 0 }}>
+                  {editingAuction ? `Update Auction: ${editingAuction.auction_name}` : 'Create New Auction'}
+                </h2>
+                <p className="text-muted" style={{ margin: '0.25rem 0 0', fontSize: '0.85rem' }}>
+                  {editingAuction ? `Editing tournament code "${editingAuction.auction_code}"` : 'Configure teams, budget, registration access, and media'}
+                </p>
               </div>
-              <div className="form-group">
-                <label className="form-label">Auction Code * (Unique)</label>
-                <input required type="text" name="auction_code" value={formData.auction_code} onChange={handleChange} className="form-input" placeholder="e.g. IPL26" disabled={!!editingAuction} />
+              <button type="button" onClick={handleCancelForm} className="btn btn-outline" style={{ padding: '0.35rem 0.85rem', fontSize: '0.85rem' }}>
+                Cancel
+              </button>
+            </div>
+
+            {formError && (
+              <div style={{ background: 'rgba(255,0,0,0.1)', border: '1px solid #ff4444', color: '#ff4444', padding: '1rem', borderRadius: '6px', marginBottom: '1.5rem' }}>
+                {formError}
               </div>
-              <div className="form-group">
-                <label className="form-label">Date</label>
-                <input type="date" name="auction_date" value={formData.auction_date} onChange={handleChange} className="form-input" />
+            )}
+
+            <form onSubmit={handleSubmit}>
+              <h3 style={{ color: 'var(--accent-gold)', fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '1rem' }}>
+                1. Tournament Identity & Schedule
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem 1.5rem', marginBottom: '2rem' }}>
+                <div className="form-group">
+                  <label className="form-label">Auction Name *</label>
+                  <input required type="text" name="auction_name" value={formData.auction_name} onChange={handleChange} className="form-input" placeholder="e.g. IPL 2026" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Auction Code * (Unique)</label>
+                  <input required type="text" name="auction_code" value={formData.auction_code} onChange={handleChange} className="form-input" placeholder="e.g. IPL26" disabled={!!editingAuction} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Date</label>
+                  <input type="date" name="auction_date" value={formData.auction_date} onChange={handleChange} className="form-input" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Venue</label>
+                  <input type="text" name="venue" value={formData.venue} onChange={handleChange} className="form-input" placeholder="e.g. Wankhede Stadium" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Status *</label>
+                  <select required name="status" value={formData.status} onChange={handleChange} className="form-select">
+                    <option value="draft">Draft (Hidden)</option>
+                    <option value="registration_open">Registration Open</option>
+                    <option value="running">Running (Live)</option>
+                    <option value="completed">Completed</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Registration Access *</label>
+                  <select required name="registration_type" value={formData.registration_type} onChange={handleChange} className="form-select">
+                    <option value="private">Private (Invitation Link Required)</option>
+                    <option value="public">Public (Open Link for Anyone)</option>
+                  </select>
+                </div>
               </div>
-              <div className="form-group">
-                <label className="form-label">Venue</label>
-                <input type="text" name="venue" value={formData.venue} onChange={handleChange} className="form-input" placeholder="e.g. Wankhede Stadium" />
+
+              <h3 style={{ color: 'var(--accent-gold)', fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '1.5rem' }}>
+                2. Teams, Budget & Fees
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem 1.5rem', marginBottom: '2rem' }}>
+                <div className="form-group">
+                  <label className="form-label">Number of Teams</label>
+                  <input type="number" name="number_of_teams" value={formData.number_of_teams} onChange={handleChange} className="form-input" placeholder="e.g. 8" min="0" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Max Players Per Team</label>
+                  <input type="number" name="max_players" value={formData.max_players} onChange={handleChange} className="form-input" placeholder="e.g. 11" min="1" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Icons Per Team</label>
+                  <input type="number" name="number_of_icon" value={formData.number_of_icon} onChange={handleChange} className="form-input" placeholder="e.g. 2" min="0" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Owners Per Team</label>
+                  <input type="number" name="number_of_owner" value={formData.number_of_owner} onChange={handleChange} className="form-input" placeholder="e.g. 1" min="0" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Max Budget Per Team (₹)</label>
+                  <input type="number" name="max_budget" value={formData.max_budget} onChange={handleChange} className="form-input" placeholder="e.g. 100000" min="0" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Base Price (₹)</label>
+                  <input type="number" name="base_price" value={formData.base_price} onChange={handleChange} className="form-input" placeholder="e.g. 1000" min="0" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Per Player Fee (₹)</label>
+                  <input type="number" name="per_player_fees" value={formData.per_player_fees} onChange={handleChange} className="form-input" placeholder="e.g. 500" min="0" />
+                </div>
               </div>
-              <div className="form-group">
-                <label className="form-label">Per Player Fee (₹)</label>
-                <input type="number" name="per_player_fees" value={formData.per_player_fees} onChange={handleChange} className="form-input" placeholder="e.g. 500" min="0" />
+
+              <h3 style={{ color: 'var(--accent-gold)', fontSize: '1rem', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '1.5rem' }}>
+                3. Rules, Streaming & Media
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem 1.5rem' }}>
+                <div className="form-group">
+                  <label className="form-label">T-Shirt Registration Details *</label>
+                  <select required name="ask_tshirt_details" value={formData.ask_tshirt_details ? 'true' : 'false'} onChange={(e) => setFormData(prev => ({ ...prev, ask_tshirt_details: e.target.value === 'true' }))} className="form-select">
+                    <option value="false">Disabled (Do not ask T-Shirt details)</option>
+                    <option value="true">Enabled (Ask T-Shirt details)</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Enable YouTube Embed on Website</label>
+                  <select name="is_live_streaming" value={formData.is_live_streaming ? 'true' : 'false'} onChange={(e) => setFormData(prev => ({ ...prev, is_live_streaming: e.target.value === 'true' }))} className="form-select">
+                    <option value="false">Disabled</option>
+                    <option value="true">Enabled (Show Watch Live Stream on Homepage)</option>
+                  </select>
+                </div>
+                <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                  <label className="form-label">YouTube Live Stream URL / Video ID</label>
+                  <input type="text" name="youtube_live_url" value={formData.youtube_live_url} onChange={handleChange} className="form-input" placeholder="e.g. https://youtube.com/watch?v=..." />
+                </div>
+
+                <div className="form-group" style={{ gridColumn: '1 / -1', background: 'rgba(255,215,0,0.05)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(255,215,0,0.2)' }}>
+                  <label className="form-label" style={{ color: 'var(--accent-gold)', fontWeight: 'bold' }}>
+                    Separate Auction for Male & Female Players?
+                  </label>
+                  <select name="is_separate_gender" value={formData.is_separate_gender ? 'true' : 'false'} onChange={(e) => setFormData(prev => ({ ...prev, is_separate_gender: e.target.value === 'true' }))} className="form-select">
+                    <option value="false">No (Combined / Unified Auction - Default)</option>
+                    <option value="true">Yes (Separate Male & Female Teams & Bidding Sessions)</option>
+                  </select>
+                  <span className="text-muted" style={{ fontSize: '0.8rem', display: 'block', marginTop: '0.3rem' }}>
+                    If enabled, you can assign teams as Male/Female and switch between Male and Female bidding sessions during Live Auction & Random Draw within this single auction.
+                  </span>
+                </div>
+
+                <div className="form-group" style={{ gridColumn: '1 / -1', background: 'rgba(57,255,20,0.04)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(57,255,20,0.2)' }}>
+                  <label className="form-label" style={{ color: 'var(--accent-green)', fontWeight: 'bold' }}>
+                    Icon Player Pricing Mode
+                  </label>
+                  <select name="is_icon_paid" value={formData.is_icon_paid ? 'true' : 'false'} onChange={(e) => setFormData(prev => ({ ...prev, is_icon_paid: e.target.value === 'true' }))} className="form-select">
+                    <option value="false">Free / Retained at ₹0 (Default - No budget deduction)</option>
+                    <option value="true">Pre-Decided Fixed Price (Deducts from each team's budget)</option>
+                  </select>
+                  <span className="text-muted" style={{ fontSize: '0.8rem', display: 'block', marginTop: '0.3rem' }}>
+                    If enabled, organizers can assign a different pre-decided price for each team's icon player(s) on the Teams page before the auction starts, and that amount is deducted from the team's budget.
+                  </span>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Auction Logo {editingAuction?.auction_logo && '(Uploaded)'}</label>
+                  <input type="file" name="logo" accept="image/*" onChange={handleChange} className="form-input" ref={fileInputRef} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Payment QR Code {editingAuction?.qr_code_url && '(Uploaded)'}</label>
+                  <input type="file" name="qr_code" accept="image/*" onChange={handleChange} className="form-input" ref={qrInputRef} />
+                </div>
               </div>
-              <div className="form-group">
-                <label className="form-label">Number of Teams</label>
-                <input type="number" name="number_of_teams" value={formData.number_of_teams} onChange={handleChange} className="form-input" placeholder="e.g. 8" min="0" />
+
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem', flexWrap: 'wrap' }}>
+                <button type="submit" disabled={submitting} className="btn btn-primary" style={{ minWidth: '200px', padding: '0.75rem 1.5rem', fontWeight: 'bold' }}>
+                  {submitting ? 'Saving...' : (editingAuction ? 'Update Auction' : 'Create Auction')}
+                </button>
+                <button type="button" disabled={submitting} onClick={handleCancelForm} className="btn btn-outline" style={{ padding: '0.75rem 1.5rem' }}>
+                  Cancel
+                </button>
               </div>
-              <div className="form-group">
-                <label className="form-label">Icons Per Team</label>
-                <input type="number" name="number_of_icon" value={formData.number_of_icon} onChange={handleChange} className="form-input" placeholder="e.g. 2" min="0" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Owners Per Team</label>
-                <input type="number" name="number_of_owner" value={formData.number_of_owner} onChange={handleChange} className="form-input" placeholder="e.g. 1" min="0" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Base Price (₹)</label>
-                <input type="number" name="base_price" value={formData.base_price} onChange={handleChange} className="form-input" placeholder="e.g. 1000" min="0" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Max Budget Per Team (₹)</label>
-                <input type="number" name="max_budget" value={formData.max_budget} onChange={handleChange} className="form-input" placeholder="e.g. 100000" min="0" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Max Players Per Team</label>
-                <input type="number" name="max_players" value={formData.max_players} onChange={handleChange} className="form-input" placeholder="e.g. 11" min="1" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Status *</label>
-                <select required name="status" value={formData.status} onChange={handleChange} className="form-select">
-                  <option value="draft">Draft (Hidden)</option>
-                  <option value="registration_open">Registration Open</option>
-                  <option value="running">Running (Live)</option>
-                  <option value="completed">Completed</option>
+            </form>
+          </div>
+        ) : (
+          /* AUCTIONS LIST VIEW */
+          <div className="glass-panel" style={{ width: '100%', padding: '1.75rem' }}>
+            {/* List Filter Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem', paddingBottom: '1rem', borderBottom: '1px solid var(--glass-border)', flexWrap: 'wrap' }}>
+              <h2 style={{ color: 'var(--text-main)', margin: 0, fontSize: '1.35rem' }}>
+                All Auctions ({filteredAuctions.length})
+              </h2>
+
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', flex: '1', justifyContent: 'flex-end', minWidth: '260px' }}>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="form-select"
+                  style={{ width: 'auto', minWidth: '165px', fontSize: '0.9rem' }}
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="running">🔴 Running (Live)</option>
+                  <option value="registration_open">🟢 Registration Open</option>
+                  <option value="draft">🟡 Draft</option>
+                  <option value="completed">⚪ Completed</option>
                 </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Registration Access *</label>
-                <select required name="registration_type" value={formData.registration_type} onChange={handleChange} className="form-select">
-                  <option value="private">Private (Invitation Link Required)</option>
-                  <option value="public">Public (Open Link for Anyone)</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">T-Shirt Registration Details *</label>
-                <select required name="ask_tshirt_details" value={formData.ask_tshirt_details ? "true" : "false"} onChange={(e) => setFormData(prev => ({ ...prev, ask_tshirt_details: e.target.value === "true" }))} className="form-select">
-                  <option value="false">Disabled (Do not ask T-Shirt details)</option>
-                  <option value="true">Enabled (Ask Name, Size & Number)</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">YouTube Live Stream URL / Video ID</label>
-                <input type="text" name="youtube_live_url" value={formData.youtube_live_url} onChange={handleChange} className="form-input" placeholder="e.g. https://youtube.com/watch?v=..." />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Enable YouTube Embed on Website</label>
-                <select name="is_live_streaming" value={formData.is_live_streaming ? "true" : "false"} onChange={(e) => setFormData(prev => ({ ...prev, is_live_streaming: e.target.value === "true" }))} className="form-select">
-                  <option value="false">Disabled</option>
-                  <option value="true">Enabled (Show Watch Live Stream on Homepage)</option>
-                </select>
-              </div>
-              <div className="form-group" style={{ gridColumn: '1 / -1', background: 'rgba(255,215,0,0.05)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(255,215,0,0.2)' }}>
-                <label className="form-label" style={{ color: 'var(--accent-gold)', fontWeight: 'bold' }}>
-                  Separate Auction for Male & Female Players?
-                </label>
-                <select name="is_separate_gender" value={formData.is_separate_gender ? "true" : "false"} onChange={(e) => setFormData(prev => ({ ...prev, is_separate_gender: e.target.value === "true" }))} className="form-select">
-                  <option value="false">No (Combined / Unified Auction - Default)</option>
-                  <option value="true">Yes (Separate Male & Female Teams & Bidding Sessions)</option>
-                </select>
-                <span className="text-muted" style={{ fontSize: '0.8rem', display: 'block', marginTop: '0.3rem' }}>
-                  If enabled, you can assign teams as Male/Female and switch between Male and Female bidding sessions during Live Auction & Random Draw within this single auction.
-                </span>
-              </div>
-              <div className="form-group" style={{ gridColumn: '1 / -1', background: 'rgba(57,255,20,0.04)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(57,255,20,0.2)' }}>
-                <label className="form-label" style={{ color: 'var(--accent-green)', fontWeight: 'bold' }}>
-                  Icon Player Pricing Mode
-                </label>
-                <select name="is_icon_paid" value={formData.is_icon_paid ? "true" : "false"} onChange={(e) => setFormData(prev => ({ ...prev, is_icon_paid: e.target.value === "true" }))} className="form-select">
-                  <option value="false">Free / Retained at ₹0 (Default - No budget deduction)</option>
-                  <option value="true">Pre-Decided Fixed Price (Deducts from each team's budget)</option>
-                </select>
-                <span className="text-muted" style={{ fontSize: '0.8rem', display: 'block', marginTop: '0.3rem' }}>
-                  If enabled, organizers can assign a different pre-decided price for each team's icon player(s) on the Teams page before the auction starts, and that amount is deducted from the team's budget.
-                </span>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Auction Logo {editingAuction?.auction_logo && '(Uploaded)'}</label>
-                <input type="file" name="logo" accept="image/*" onChange={handleChange} className="form-input" ref={fileInputRef} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Payment QR Code {editingAuction?.qr_code_url && '(Uploaded)'}</label>
-                <input type="file" name="qr_code" accept="image/*" onChange={handleChange} className="form-input" ref={qrInputRef} />
+
+                <input
+                  type="text"
+                  placeholder="Search by name, code or venue..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="form-input"
+                  style={{ width: '100%', maxWidth: '280px', fontSize: '0.9rem' }}
+                />
               </div>
             </div>
 
-            <button type="submit" disabled={submitting} className="btn btn-primary" style={{ width: '100%', marginTop: '1.5rem', maxWidth: '300px' }}>
-              {submitting ? 'Saving...' : (editingAuction ? 'Update Auction' : 'Create Auction')}
-            </button>
-          </form>
-        </div>
+            {loading ? (
+              <Loader message="Fetching Auctions..." />
+            ) : filteredAuctions.length === 0 ? (
+              <div className="text-center" style={{ padding: '3rem 1rem' }}>
+                <p className="text-muted" style={{ marginBottom: '1.25rem' }}>
+                  {auctionsList.length === 0 ? 'No auctions created yet.' : 'No auctions match your search or filter.'}
+                </p>
+                {auctionsList.length === 0 && (
+                  <button type="button" onClick={handleAddClick} className="btn btn-primary" style={{ background: 'var(--accent-gold)', color: '#000', fontWeight: 'bold' }}>
+                    + Add Your First Auction
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {filteredAuctions.map(a => {
+                  const isPublic = a.registration_type === 'public';
+                  const publicRegUrl = `${window.location.origin}${window.location.pathname}#/register?code=${a.auction_code}`;
+                  const statusBadge = STATUS_BADGE_MAP[a.status] || {
+                    label: (a.status || 'draft').replace('_', ' '),
+                    bg: 'rgba(255,255,255,0.08)',
+                    color: 'var(--text-muted)',
+                    border: 'rgba(255,255,255,0.2)'
+                  };
 
-        {/* LIST SECTION */}
-        <div className="glass-panel" style={{ padding: '2rem', maxWidth: '1000px', margin: '0 auto' }}>
-          <h2 style={{ color: 'var(--text-main)', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
-            All Auctions
-          </h2>
-          
-          {loading ? <Loader message="Fetching..." /> : (
-            <div style={{ overflowX: 'auto' }}>
-              {auctionsList.length === 0 ? (
-                <p className="text-muted text-center" style={{ padding: '2rem' }}>No auctions created yet.</p>
-              ) : (
-                <table style={{ width: '100%', minWidth: '800px', borderCollapse: 'collapse', textAlign: 'left' }}>
-                  <thead>
-                    <tr style={{ background: 'rgba(255,255,255,0.05)' }}>
-                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Logo</th>
-                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Name & Code</th>
-                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Venue / Date</th>
-                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Teams Details</th>
-                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Budget Info</th>
-                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Fee</th>
-                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Reg Mode</th>
-                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>Status</th>
-                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)' }}>QR</th>
-                      <th style={{ padding: '1rem', borderBottom: '1px solid var(--glass-border)', textAlign: 'center' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {auctionsList.map(a => {
-                      const isPublic = a.registration_type === 'public';
-                      const publicRegUrl = `${window.location.origin}${window.location.pathname}#/register?code=${a.auction_code}`;
-                      return (
-                        <tr key={a.id} style={{ borderBottom: '1px solid var(--glass-border)', background: 'rgba(0,0,0,0.2)' }}>
-                          <td style={{ padding: '1rem' }}>
-                            {a.auction_logo ? (
-                              <img src={a.auction_logo} alt="Logo" style={{ width: 40, height: 40, objectFit: 'contain', borderRadius: '4px', background: 'rgba(255,255,255,0.1)' }} />
-                            ) : (
-                              <div style={{ width: 40, height: 40, borderRadius: '4px', background: 'var(--accent-gold)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem', fontWeight: 'bold' }}>
-                                {getAuctionInitials(a.auction_name)}
-                              </div>
-                            )}
-                          </td>
-                          <td style={{ padding: '1rem' }}>
-                            <div style={{ fontWeight: 'bold' }}>{a.auction_name}</div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Code: {a.auction_code}</div>
-                            {a.is_separate_gender && (
-                              <div style={{ marginTop: '0.2rem' }}>
-                                <span style={{ padding: '0.15rem 0.5rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(236,72,153,0.15)', color: '#f472b6', border: '1px solid rgba(236,72,153,0.3)' }}>
-                                  ♂ Male & ♀ Female Separate
-                                </span>
-                              </div>
-                            )}
-                          </td>
-                          <td style={{ padding: '1rem' }}>
-                            <div>{a.venue || '-'}</div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{a.auction_date || '-'}</div>
-                          </td>
-                          <td style={{ padding: '1rem' }}>
-                            <div>Teams: <span style={{ fontWeight: 'bold' }}>{a.number_of_teams || 0}</span></div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Icons/Team: {a.number_of_icon || 0} | Owners/Team: {a.number_of_owner || 0}</div>
-                            {a.is_icon_paid && (
-                              <div style={{ marginTop: '0.2rem' }}>
-                                <span style={{ padding: '0.15rem 0.5rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(255,215,0,0.15)', color: 'var(--accent-gold)', border: '1px solid rgba(255,215,0,0.3)' }}>
-                                  ⭐ Paid Icons
-                                </span>
-                              </div>
-                            )}
-                          </td>
-                          <td style={{ padding: '1rem' }}>
-                            <div>Budget: <span style={{ fontWeight: 'bold' }}>{a.max_budget ? `₹${a.max_budget}` : '-'}</span></div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Max Players: {a.max_players || 11} | Base Price: {a.base_price ? `₹${a.base_price}` : '-'}</div>
-                          </td>
-                          <td style={{ padding: '1rem', fontWeight: 'bold', color: 'var(--accent-green)' }}>
-                            {a.per_player_fees ? `₹${a.per_player_fees}` : '-'}
-                          </td>
-                          <td style={{ padding: '1rem' }}>
-                            <span style={{
-                              padding: '0.2rem 0.6rem', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold', textTransform: 'uppercase',
-                              background: isPublic ? 'rgba(57, 255, 20, 0.15)' : 'rgba(255, 193, 7, 0.15)',
-                              color: isPublic ? 'var(--accent-green)' : '#ffc107',
-                              border: `1px solid ${isPublic ? 'var(--accent-green)' : '#ffc107'}`
-                            }}>
-                              {isPublic ? '🌐 Public' : '🔒 Private'}
-                            </span>
-                            {a.ask_tshirt_details && (
-                              <div style={{ marginTop: '4px', fontSize: '0.75rem', color: 'var(--accent-gold)', fontWeight: 'bold' }}>
-                                👕 T-Shirt Details
-                              </div>
-                            )}
-                            {isPublic && (
-                              <button 
-                                type="button"
-                                onClick={() => {
-                                  navigator.clipboard.writeText(publicRegUrl);
-                                  alert(`Public registration link copied to clipboard!\n\n${publicRegUrl}`);
-                                }}
-                                style={{
-                                  marginTop: '6px', display: 'block', fontSize: '0.7rem', background: 'none', border: '1px solid var(--border-color)',
-                                  color: 'var(--text-muted)', cursor: 'pointer', padding: '2px 6px', borderRadius: '4px'
-                                }}
-                              >
-                                📋 Copy Link
-                              </button>
-                            )}
-                          </td>
-                          <td style={{ padding: '1rem' }}>
-                            <span style={{ 
-                              padding: '0.2rem 0.6rem', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 'bold', textTransform: 'uppercase',
-                              background: a.status === 'running' ? 'rgba(57, 255, 20, 0.2)' : a.status === 'registration_open' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.1)',
-                              color: a.status === 'running' ? 'var(--accent-green)' : a.status === 'registration_open' ? '#38bdf8' : 'var(--text-muted)'
-                            }}>
-                              {a.status.replace('_', ' ')}
-                            </span>
-                          </td>
-                          <td style={{ padding: '1rem' }}>
-                            {a.qr_code_url ? <span style={{ color: 'var(--accent-green)', fontSize: '1.2rem' }}>✓</span> : <span style={{ color: 'var(--text-muted)' }}>-</span>}
-                          </td>
-                          <td style={{ padding: '1rem', textAlign: 'center' }}>
-                            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', alignItems: 'center' }}>
-                              <button onClick={() => handleEditClick(a)} className="btn btn-outline" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>
-                                Edit
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setAuctionToClean(a);
-                                  setShowCleanModal(true);
-                                }}
-                                className="btn"
-                                style={{
-                                  padding: '0.4rem 0.8rem',
-                                  fontSize: '0.8rem',
-                                  background: 'rgba(239, 68, 68, 0.15)',
-                                  border: '1px solid #ef4444',
-                                  color: '#ef4444'
-                                }}
-                                title="Clean up all tournament data and Cloudinary images"
-                              >
-                                🗑️ Clean & Delete
-                              </button>
+                  return (
+                    <div
+                      key={a.id}
+                      style={{
+                        background: 'rgba(0, 0, 0, 0.28)',
+                        border: '1px solid var(--glass-border)',
+                        borderRadius: '12px',
+                        padding: '1.25rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '1rem'
+                      }}
+                    >
+                      {/* Top Row: Logo + Title + Badges + Actions */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', minWidth: '240px', flex: '1' }}>
+                          {a.auction_logo ? (
+                            <img
+                              src={a.auction_logo}
+                              alt={a.auction_name}
+                              style={{ width: 56, height: 56, objectFit: 'contain', borderRadius: '10px', background: '#fff', padding: '4px', border: '1.5px solid var(--accent-gold)', flexShrink: 0 }}
+                            />
+                          ) : (
+                            <div style={{ width: 56, height: 56, borderRadius: '10px', background: 'var(--accent-gold)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem', fontWeight: 'bold', flexShrink: 0, overflow: 'hidden', lineHeight: 1 }}>
+                              {getAuctionInitials(a.auction_name)}
                             </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
-        </div>
+                          )}
 
-        {/* Clean Auction Modal */}
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#fff' }}>{a.auction_name}</h3>
+                              <span style={{
+                                padding: '0.18rem 0.6rem',
+                                borderRadius: '20px',
+                                fontSize: '0.72rem',
+                                fontWeight: 'bold',
+                                textTransform: 'uppercase',
+                                background: statusBadge.bg,
+                                color: statusBadge.color,
+                                border: `1px solid ${statusBadge.border}`
+                              }}>
+                                {statusBadge.label}
+                              </span>
+                              <span style={{
+                                padding: '0.18rem 0.6rem',
+                                borderRadius: '20px',
+                                fontSize: '0.72rem',
+                                fontWeight: 'bold',
+                                textTransform: 'uppercase',
+                                background: isPublic ? 'rgba(57, 255, 20, 0.12)' : 'rgba(255, 193, 7, 0.12)',
+                                color: isPublic ? 'var(--accent-green)' : '#ffc107',
+                                border: `1px solid ${isPublic ? 'rgba(57, 255, 20, 0.35)' : 'rgba(255, 193, 7, 0.35)'}`
+                              }}>
+                                {isPublic ? '🌐 Public' : '🔒 Private'}
+                              </span>
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.3rem', alignItems: 'center' }}>
+                              <span>Code: <strong style={{ color: 'var(--accent-gold)' }}>{a.auction_code}</strong></span>
+                              {a.venue && <span>• 📍 {a.venue}</span>}
+                              {a.auction_date && <span>• 📅 {a.auction_date}</span>}
+                            </div>
+
+                            {(a.is_separate_gender || a.is_icon_paid || a.ask_tshirt_details || a.qr_code_url) && (
+                              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.45rem' }}>
+                                {a.is_icon_paid && (
+                                  <span style={{ padding: '0.12rem 0.5rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(255,215,0,0.15)', color: 'var(--accent-gold)', border: '1px solid rgba(255,215,0,0.3)' }}>
+                                    ⭐ Paid Icons
+                                  </span>
+                                )}
+                                {a.is_separate_gender && (
+                                  <span style={{ padding: '0.12rem 0.5rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(236,72,153,0.15)', color: '#f472b6', border: '1px solid rgba(236,72,153,0.3)' }}>
+                                    ♂ Male & ♀ Female Separate
+                                  </span>
+                                )}
+                                {a.ask_tshirt_details && (
+                                  <span style={{ padding: '0.12rem 0.5rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(56,189,248,0.15)', color: '#38bdf8', border: '1px solid rgba(56,189,248,0.3)' }}>
+                                    👕 T-Shirt Details
+                                  </span>
+                                )}
+                                {a.qr_code_url && (
+                                  <span style={{ padding: '0.12rem 0.5rem', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(57,255,20,0.12)', color: 'var(--accent-green)', border: '1px solid rgba(57,255,20,0.3)' }}>
+                                    ✓ Payment QR
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Actions: Copy Link, Update, Delete */}
+                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                          {isPublic && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(publicRegUrl);
+                                alert(`Public registration link copied to clipboard!\n\n${publicRegUrl}`);
+                              }}
+                              className="btn btn-outline"
+                              style={{ padding: '0.45rem 0.85rem', fontSize: '0.82rem' }}
+                            >
+                              📋 Copy Reg Link
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleEditClick(a)}
+                            className="btn btn-outline"
+                            style={{ padding: '0.45rem 0.95rem', fontSize: '0.85rem', borderColor: 'var(--accent-gold)', color: 'var(--accent-gold)' }}
+                          >
+                            ✏️ Update
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAuctionToClean(a);
+                              setShowCleanModal(true);
+                            }}
+                            className="btn"
+                            style={{
+                              padding: '0.45rem 0.95rem',
+                              fontSize: '0.85rem',
+                              background: 'rgba(239, 68, 68, 0.15)',
+                              border: '1px solid #ef4444',
+                              color: '#ef4444'
+                            }}
+                            title="Delete tournament, all its data, and Cloudinary images"
+                          >
+                            🗑️ Delete
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Bottom Metrics Strip */}
+                      <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                        gap: '0.75rem',
+                        paddingTop: '0.85rem',
+                        borderTop: '1px solid rgba(255,255,255,0.07)',
+                        fontSize: '0.82rem'
+                      }}>
+                        <div>
+                          <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', textTransform: 'uppercase' }}>Teams / Squad</span>
+                          <strong>{a.number_of_teams || 0} Teams</strong> <span className="text-muted">({a.max_players || 11} max)</span>
+                        </div>
+                        <div>
+                          <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', textTransform: 'uppercase' }}>Icons / Owners</span>
+                          <strong>{a.number_of_icon || 0} Icons</strong> <span className="text-muted">| {a.number_of_owner || 0} Owners</span>
+                        </div>
+                        <div>
+                          <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', textTransform: 'uppercase' }}>Max Budget</span>
+                          <strong style={{ color: 'var(--accent-gold)' }}>{a.max_budget ? `₹${Number(a.max_budget).toLocaleString('en-IN')}` : '-'}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', textTransform: 'uppercase' }}>Base Price</span>
+                          <strong>{a.base_price ? `₹${Number(a.base_price).toLocaleString('en-IN')}` : '-'}</strong>
+                        </div>
+                        <div>
+                          <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', textTransform: 'uppercase' }}>Registration Fee</span>
+                          <strong style={{ color: 'var(--accent-green)' }}>{a.per_player_fees ? `₹${Number(a.per_player_fees).toLocaleString('en-IN')}` : '-'}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Clean / Delete Auction Modal */}
         {auctionToClean && (
           <CleanAuctionModal
             auction={auctionToClean}
@@ -512,7 +742,10 @@ const AuctionPage = () => {
               setAuctionToClean(null);
             }}
             onSuccess={(result) => {
-              setSuccessMsg(`Tournament "${auctionToClean.auction_name}" and ${result.deletedMediaCount || 0} Cloudinary assets were completely erased!`);
+              if (localStorage.getItem('cap_admin_selected_auction_code') === auctionToClean.auction_code) {
+                localStorage.removeItem('cap_admin_selected_auction_code');
+              }
+              setSuccessMsg(`Tournament "${auctionToClean.auction_name}" and ${result.deletedMediaCount || 0} Cloudinary assets were deleted!`);
               fetchAuctions();
             }}
           />

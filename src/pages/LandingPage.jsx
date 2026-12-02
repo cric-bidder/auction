@@ -274,7 +274,7 @@ const LandingPage = () => {
                 </div>
 
                 <div className="landing-auction-cta-row">
-                  {auction.status === 'registration_open' && (
+                  {(auction.status === 'registration_open' || auction.status === 'running') && (
                     <Link to={`/register?code=${auction.auction_code}`} className="landing-btn-glow" style={{ padding: '0.65rem 1.5rem', fontSize: '0.95rem' }}>
                       Register as Player <ArrowRight size={14} />
                     </Link>
@@ -338,7 +338,7 @@ const LandingPage = () => {
                   </div>
 
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
-                    {a.status === 'registration_open' ? (
+                    {(a.status === 'registration_open' || a.status === 'running') ? (
                       <Link to={`/register?code=${a.auction_code}`} className="btn" style={{ padding: '0.4rem 0.8rem', background: 'var(--accent-green)', color: '#000', fontSize: '0.75rem', fontWeight: 'bold', borderRadius: '4px' }}>
                         Register
                       </Link>

@@ -419,7 +419,8 @@
 }
 
 .landing-active-auction-card {
-  max-width: 750px;
+  max-width: 900px;
+  width: 100%;
   margin: 0 auto;
   background: var(--bg-panel);
   backdrop-filter: blur(16px);
@@ -515,15 +516,18 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .landing-auction-name {
   font-family: var(--font-heading);
-  font-size: 2.2rem;
+  font-size: 2.1rem;
   font-weight: 700;
   margin: 0;
-  line-height: 1.1;
+  line-height: 1.15;
   color: var(--text-main);
+  padding-right: 9.5rem;
+  word-break: break-word;
 }
 
 .landing-auction-meta-list {
@@ -543,7 +547,14 @@
 
 .landing-auction-cta-row {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.landing-auction-cta-row .landing-btn-glow,
+.landing-auction-cta-row .landing-btn-outline {
+  white-space: nowrap;
 }
 
 /* Features Grid */
@@ -902,8 +913,13 @@
   .landing-active-auction-card {
     grid-template-columns: 1fr;
     text-align: center;
-    padding: 2.5rem 1.5rem 2rem;
+    padding: 3.5rem 1.5rem 2rem;
     gap: 1.5rem;
+  }
+
+  .landing-auction-name {
+    font-size: 1.65rem;
+    padding-right: 0;
   }
   
   .landing-auction-logo, .landing-auction-logo-placeholder {

@@ -61,10 +61,10 @@ const RegistrationPage = () => {
             throw new Error("No auction found with code: " + auctionCodeParam);
           }
 
-          if (data.status === 'running' || data.status === 'completed') {
+          if (data.status === 'completed') {
             setRegistrationClosed(true);
             setActiveAuction(data);
-          } else if (data.status === 'registration_open') {
+          } else if (data.status === 'registration_open' || data.status === 'running') {
             setActiveAuction(data);
             if (data.registration_type === 'private' && !inviteId) {
               setInvalidLink(true);
@@ -92,7 +92,7 @@ const RegistrationPage = () => {
           const { data: publicAuctions, error: pubError } = await supabase
             .from('auctions')
             .select('id, auction_name, qr_code_url, per_player_fees, status, auction_code, auction_logo, registration_type, venue, auction_date, ask_tshirt_details')
-            .eq('status', 'registration_open')
+            .in('status', ['registration_open', 'running'])
             .eq('registration_type', 'public')
             .order('created_at', { ascending: false });
 
@@ -189,9 +189,9 @@ const RegistrationPage = () => {
         .eq('id', activeAuction.id)
         .single();
 
-      if (latestStatus?.status === 'running') {
+      if (latestStatus?.status !== 'registration_open' && latestStatus?.status !== 'running') {
         setRegistrationClosed(true);
-        throw new Error("Registration just closed as the auction has started!");
+        throw new Error("Registration is now closed for this auction.");
       }
       // Verify and force invitation mobile to prevent client-side HTML tampering
       const inviteId = searchParams.get('invite');
@@ -514,7 +514,7 @@ const RegistrationPage = () => {
             )}
             <h2 style={{ color: '#ff4444', marginBottom: '1rem' }}>Registration is Closed</h2>
             <p className="text-muted" style={{ marginBottom: '2rem' }}>
-              The live auction for <strong>{activeAuction?.auction_name}</strong> has already started. We are no longer accepting new registrations.
+              Registration for <strong>{activeAuction?.auction_name}</strong> is closed. We are no longer accepting new registrations.
             </p>
             <a href="#/" className="btn btn-outline">Return to Home</a>
           </div>
