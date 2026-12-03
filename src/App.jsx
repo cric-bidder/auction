@@ -29,6 +29,7 @@ const TeamBudgetPage = React.lazy(() => import('./pages/TeamBudgetPage'));
 const AdminInvitationsPage = React.lazy(() => import('./pages/AdminInvitationsPage'));
 const AdminSponsorsPage = React.lazy(() => import('./pages/AdminSponsorsPage'));
 const AdminOwnersPage = React.lazy(() => import('./pages/AdminOwnersPage'));
+const AdminBackupPage = React.lazy(() => import('./pages/AdminBackupPage'));
 const RandomDrawPage = React.lazy(() => import('./pages/RandomDrawPage'));
 const PricingPage = React.lazy(() => import('./pages/PricingPage'));
 const StreamSetupPage = React.lazy(() => import('./pages/StreamSetupPage'));
@@ -65,6 +66,7 @@ function App() {
           <Route path="/admin-invitations" element={<ProtectedRoute><AdminInvitationsPage /></ProtectedRoute>} />
           <Route path="/admin-sponsors" element={<ProtectedRoute><AdminSponsorsPage /></ProtectedRoute>} />
           <Route path="/admin-owners" element={<ProtectedRoute><AdminOwnersPage /></ProtectedRoute>} />
+          <Route path="/admin-backup" element={<ProtectedRoute><AdminBackupPage /></ProtectedRoute>} />
         </Routes>
       </Suspense>
     </div>

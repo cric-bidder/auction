@@ -19,6 +19,7 @@ const PageHeader = ({ title, subtitle, showLogos = true, showNav = true, mode = 
     '/admin-players',
     '/auction-teams',
     '/admin-owners',
+    '/admin-backup',
     '/admin-sponsors',
     '/admin-invitations',
     '/team-details',

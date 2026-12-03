@@ -201,6 +201,12 @@ const AdminPage = () => {
             <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.9rem', lineHeight: 1.5 }}>Configure YouTube live streams, camera inputs, and OBS overlays.</p>
           </Link>
 
+          <Link to={`/admin-backup${codeParam}`} className="glass-panel render-card" style={{ padding: '3rem 2rem', textAlign: 'center', textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', border: '1px solid rgba(56, 189, 248, 0.35)' }}>
+            <div style={{ fontSize: '3.5rem' }}>💾</div>
+            <h3 style={{ color: '#38bdf8', margin: 0, fontSize: '1.5rem' }}>Backup Data</h3>
+            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.9rem', lineHeight: 1.5 }}>Password-protected Excel & ZIP image backup export and tournament restore.</p>
+          </Link>
+
           {/* Clean Up Data Danger Zone Card */}
           <div
             onClick={() => {
