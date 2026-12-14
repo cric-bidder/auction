@@ -695,8 +695,16 @@ const AdminPlayersPage = () => {
   }
 
   const totalPages = Math.ceil(filteredList.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const safePage = totalPages > 0 ? Math.min(currentPage, totalPages) : 1;
+  const startIndex = (safePage - 1) * itemsPerPage;
   const paginatedList = filteredList.slice(startIndex, startIndex + itemsPerPage);
+  const filteredPlayerIds = filteredList.map(item => item.id);
+
+  useEffect(() => {
+    if (!loading && totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [loading, totalPages, currentPage]);
 
   // Overall Registration Counts for Summary Banner
   const totalCount = playersList.length;
@@ -768,7 +776,7 @@ const AdminPlayersPage = () => {
                 🔢 Fix Numbering
               </button>
             )}
-            <Link to="/players" className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}>View Players List</Link>
+            <Link to={auctionCode ? `/players?code=${encodeURIComponent(auctionCode)}` : '/players'} className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}>View Players List</Link>
             <button onClick={() => handleDownloadGenderPDF('Male')} disabled={actionLoading} className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.9rem', color: '#60a5fa', borderColor: 'rgba(59,130,246,0.5)' }} title="Download Approved Male Players PDF">♂ Male PDF</button>
             <button onClick={() => handleDownloadGenderPDF('Female')} disabled={actionLoading} className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.9rem', color: '#f472b6', borderColor: 'rgba(236,72,153,0.5)' }} title="Download Approved Female Players PDF">♀ Female PDF</button>
             <Link to="/admin" className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}>Admin</Link>
@@ -1067,7 +1075,7 @@ const AdminPlayersPage = () => {
                       return (
                       <tr
                         key={p.auction_player_id}
-                        onClick={() => navigate(`/player/${p.id}`, { state: { from: location.pathname + location.search } })}
+                        onClick={() => navigate(`/player/${p.id}`, { state: { from: location.pathname + location.search, playerIds: filteredPlayerIds } })}
                         style={{ borderBottom: '1px solid var(--glass-border)', background: 'rgba(0,0,0,0.2)', cursor: 'pointer', transition: 'background 0.2s' }}
                         onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
                         onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(0,0,0,0.2)'}

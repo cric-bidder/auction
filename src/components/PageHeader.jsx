@@ -30,7 +30,7 @@ const PageHeader = ({ title, subtitle, showLogos = true, showNav = true, mode = 
   ];
 
   const isAdminAuthenticated = localStorage.getItem('cap_admin_auth') === 'true';
-  const isAdminRoute = mode === 'admin' || (mode === 'auto' && adminPaths.some(p => location.pathname === p || location.pathname.startsWith(p)));
+  const isAdminRoute = isAdminAuthenticated && (mode === 'admin' || (mode === 'auto' && adminPaths.some(p => location.pathname === p || location.pathname.startsWith(p))));
 
   const guestHiddenPaths = ['/team-budget', '/all-players', '/stats', '/live-auction-projector'];
 
@@ -56,6 +56,7 @@ const PageHeader = ({ title, subtitle, showLogos = true, showNav = true, mode = 
     { path: '/stream-setup', label: 'Stream Setup', icon: '📡' },
     { path: '/auction', label: 'Setup', icon: '🏆' },
     { path: '/admin-players', label: 'Players Pool', icon: '👥' },
+    { path: '/players', label: 'Players List', icon: '📋' },
     { path: '/auction-teams', label: 'Teams', icon: '🛡️' },
     { path: '/admin-owners', label: 'Owners', icon: '👑' },
     { path: '/admin-sponsors', label: 'Sponsors', icon: '🌟' },

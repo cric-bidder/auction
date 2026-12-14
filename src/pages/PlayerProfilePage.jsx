@@ -1,22 +1,101 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import PageHeader from '../components/PageHeader';
 import { Loader } from '../components/Loader';
 import { getOptimizedImageUrl } from '../services/cloudinary';
 import { generateSinglePlayerCardPDF } from '../services/pdfGenerator';
-import { Download } from 'lucide-react';
+import { Download, ChevronLeft, ChevronRight } from 'lucide-react';
+
+const NAV_CONTEXT_STORAGE_KEY = 'cap_player_profile_nav_context';
+
+const readStoredNavContext = () => {
+  try {
+    const raw = sessionStorage.getItem(NAV_CONTEXT_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
 
 const PlayerProfilePage = () => {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const fromPath = location.state?.from || '/players';
+
+  const storedContext = useMemo(() => readStoredNavContext(), []);
+  const statePlayerIds = useMemo(
+    () => (Array.isArray(location.state?.playerIds) ? location.state.playerIds : null),
+    [location.state]
+  );
+  const stateFrom = location.state?.from || null;
+
+  const hasValidStoredContext = Boolean(
+    storedContext &&
+    Array.isArray(storedContext.playerIds) &&
+    storedContext.playerIds.some(pid => String(pid) === String(id))
+  );
+
+  const hasExplicitFrom = Boolean(stateFrom || (hasValidStoredContext && storedContext?.from));
+  const fromPath = stateFrom || (hasValidStoredContext ? storedContext.from : null) || '/players';
 
   const [player, setPlayer] = useState(null);
+  const [fallbackPlayerIds, setFallbackPlayerIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1000);
+
+  useEffect(() => {
+    if (stateFrom || statePlayerIds) {
+      try {
+        sessionStorage.setItem(NAV_CONTEXT_STORAGE_KEY, JSON.stringify({
+          from: stateFrom,
+          playerIds: statePlayerIds
+        }));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [stateFrom, statePlayerIds]);
+
+  const activePlayerIds = useMemo(() => {
+    if (statePlayerIds && statePlayerIds.some(pid => String(pid) === String(id))) {
+      return statePlayerIds;
+    }
+    if (hasValidStoredContext) {
+      return storedContext.playerIds;
+    }
+    return fallbackPlayerIds;
+  }, [statePlayerIds, hasValidStoredContext, storedContext, fallbackPlayerIds, id]);
+
+  const currentIndex = useMemo(
+    () => activePlayerIds.findIndex(pid => String(pid) === String(id)),
+    [activePlayerIds, id]
+  );
+  const prevPlayerId = currentIndex > 0 ? activePlayerIds[currentIndex - 1] : null;
+  const nextPlayerId = currentIndex >= 0 && currentIndex < activePlayerIds.length - 1 ? activePlayerIds[currentIndex + 1] : null;
+
+  const handleBack = () => {
+    if (hasExplicitFrom) {
+      navigate(fromPath);
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/players');
+    }
+  };
+
+  const goToPlayer = (targetId) => {
+    if (!targetId) return;
+    navigate(`/player/${targetId}`, {
+      replace: true,
+      state: {
+        ...(hasExplicitFrom ? { from: fromPath } : {}),
+        playerIds: activePlayerIds
+      }
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleDownloadPdfCard = async () => {
     if (!player) return;
@@ -38,31 +117,83 @@ const PlayerProfilePage = () => {
   }, []);
 
   useEffect(() => {
+    let isCancelled = false;
     const fetchPlayer = async () => {
       try {
+        setLoading(true);
         const { data, error } = await supabase
           .from('players')
-          .select('*, auction_players(is_captain, is_icon, is_owner)')
+          .select('*, auction_players(auction_id, player_number, approval_status, is_captain, is_icon, is_owner)')
           .eq('id', id)
           .single();
 
         if (error) throw error;
+        if (isCancelled) return;
         setPlayer(data);
       } catch (err) {
         console.error(err);
       } finally {
-        setLoading(false);
+        if (!isCancelled) {
+          setLoading(false);
+        }
       }
     };
     fetchPlayer();
+    return () => {
+      isCancelled = true;
+    };
   }, [id]);
+
+  useEffect(() => {
+    let isCancelled = false;
+    const hasProvidedList =
+      (statePlayerIds && statePlayerIds.some(pid => String(pid) === String(id))) ||
+      hasValidStoredContext;
+
+    if (hasProvidedList || !player?.auction_players?.length) return;
+
+    const fetchSiblings = async () => {
+      try {
+        const apEntry = player.auction_players[0];
+        let query = supabase
+          .from('auction_players')
+          .select('player_id, player_number')
+          .eq('auction_id', apEntry.auction_id)
+          .order('player_number', { ascending: true, nullsFirst: false });
+
+        if (apEntry.approval_status !== 'rejected') {
+          query = query.neq('approval_status', 'rejected');
+        }
+
+        const { data: siblings } = await query;
+        if (!isCancelled && siblings && siblings.length > 0) {
+          const uniqueIds = [];
+          const seen = new Set();
+          siblings.forEach(item => {
+            if (item.player_id != null && !seen.has(String(item.player_id))) {
+              seen.add(String(item.player_id));
+              uniqueIds.push(item.player_id);
+            }
+          });
+          setFallbackPlayerIds(uniqueIds);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    fetchSiblings();
+    return () => {
+      isCancelled = true;
+    };
+  }, [id, player, statePlayerIds, hasValidStoredContext]);
 
   if (loading) return <Loader message="LOADING PLAYER PROFILE..." />;
   if (!player) return (
     <div className="flex-col min-h-screen">
       <PageHeader title="Player Not Found" showLogos={false} />
       <div className="container" style={{ textAlign: 'center', padding: '4rem' }}>
-        <button onClick={() => navigate(fromPath)} className="btn btn-outline">Go Back</button>
+        <button onClick={handleBack} className="btn btn-outline">Go Back</button>
       </div>
     </div>
   );
@@ -77,54 +208,102 @@ const PlayerProfilePage = () => {
     <div className="flex-col min-h-screen" style={{ overflowX: 'hidden' }}>
       <div className="spotlight"></div>
 
-      <div style={{ position: 'absolute', top: isMobile ? '1rem' : '2rem', left: isMobile ? '1rem' : '2rem', zIndex: 10, display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
-        <button 
-          onClick={() => {
-            if (location.state?.from) {
-              navigate(location.state.from);
-            } else if (window.history.length > 1) {
-              navigate(-1);
-            } else {
-              navigate('/players');
-            }
-          }} 
-          className="btn btn-outline" 
-          style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
-        >
-          <span>←</span> Back
-        </button>
-        <button 
-          onClick={handleDownloadPdfCard} 
-          disabled={downloadingPdf}
-          className="btn" 
-          style={{ 
-            padding: '0.4rem 0.9rem', 
-            fontSize: '0.85rem', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '0.4rem',
-            background: 'var(--accent-gold)',
-            color: '#000',
-            fontWeight: 'bold',
-            borderRadius: '6px',
-            border: 'none',
-            cursor: downloadingPdf ? 'wait' : 'pointer'
-          }}
-        >
-          <Download size={15} /> {downloadingPdf ? 'Generating PDF...' : 'Download PDF Slide'}
-        </button>
-      </div>
-
       <main className="container" style={{
         flex: 1,
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         minHeight: '100vh',
-        padding: isMobile ? '4rem 1rem 2rem' : '2rem',
+        padding: isMobile ? '1.5rem 1rem 2rem' : '2rem',
         zIndex: 1,
-        position: 'relative'
+        position: 'relative',
+        gap: '1.25rem'
       }}>
+
+        <div style={{
+          width: '100%',
+          maxWidth: '1200px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '0.8rem',
+          flexWrap: 'wrap'
+        }}>
+          <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              onClick={handleBack}
+              className="btn btn-outline"
+              style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+            >
+              <span>←</span> Back
+            </button>
+            <button
+              onClick={handleDownloadPdfCard}
+              disabled={downloadingPdf}
+              className="btn"
+              style={{
+                padding: '0.4rem 0.9rem',
+                fontSize: '0.85rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                background: 'var(--accent-gold)',
+                color: '#000',
+                fontWeight: 'bold',
+                borderRadius: '6px',
+                border: 'none',
+                cursor: downloadingPdf ? 'wait' : 'pointer'
+              }}
+            >
+              <Download size={15} /> {downloadingPdf ? 'Generating PDF...' : 'Download PDF Slide'}
+            </button>
+          </div>
+
+          {activePlayerIds.length > 0 && currentIndex >= 0 && (
+            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => goToPlayer(prevPlayerId)}
+                disabled={!prevPlayerId}
+                className="btn btn-outline"
+                style={{
+                  padding: '0.4rem 0.9rem',
+                  fontSize: '0.85rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  opacity: prevPlayerId ? 1 : 0.45,
+                  cursor: prevPlayerId ? 'pointer' : 'not-allowed'
+                }}
+              >
+                <ChevronLeft size={16} /> Previous Player
+              </button>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600, padding: '0 0.25rem' }}>
+                {currentIndex + 1} / {activePlayerIds.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => goToPlayer(nextPlayerId)}
+                disabled={!nextPlayerId}
+                className="btn btn-outline"
+                style={{
+                  padding: '0.4rem 0.9rem',
+                  fontSize: '0.85rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  borderColor: nextPlayerId ? 'var(--accent-gold)' : undefined,
+                  color: nextPlayerId ? 'var(--accent-gold)' : undefined,
+                  opacity: nextPlayerId ? 1 : 0.45,
+                  cursor: nextPlayerId ? 'pointer' : 'not-allowed'
+                }}
+              >
+                Next Player <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
+        </div>
 
         <div className="glass-panel" style={{
           display: 'flex',

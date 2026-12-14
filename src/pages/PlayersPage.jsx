@@ -9,22 +9,47 @@ import PlayerCard from '../components/PlayerCard';
 import { generatePlayersListPDF, generatePlayerSlidesPDF } from '../services/pdfGenerator';
 
 const PlayersPage = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const auctionCode = searchParams.get('code') || localStorage.getItem('cap_admin_selected_auction_code');
 
   const [activeAuction, setActiveAuction] = useState(null);
   const [players, setPlayers] = useState([]);
   const [filteredPlayers, setFilteredPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState('grid');
-  const [currentPage, setCurrentPage] = useState(1);
   const playersPerPage = 20;
 
-  const [filters, setFilters] = useState({
-    player_role: '',
-    batting_style: '',
-    bowling_style: ''
-  });
+  const currentPage = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+  const viewMode = searchParams.get('view') === 'list' ? 'list' : 'grid';
+  const filters = {
+    player_role: searchParams.get('role') || '',
+    batting_style: searchParams.get('batting') || '',
+    bowling_style: searchParams.get('bowling') || ''
+  };
+
+  const updateUrlParams = (updates) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if ('page' in updates) {
+      if (updates.page > 1) nextParams.set('page', updates.page.toString());
+      else nextParams.delete('page');
+    }
+    if ('view' in updates) {
+      if (updates.view && updates.view !== 'grid') nextParams.set('view', updates.view);
+      else nextParams.delete('view');
+    }
+    if ('player_role' in updates) {
+      if (updates.player_role) nextParams.set('role', updates.player_role);
+      else nextParams.delete('role');
+    }
+    if ('batting_style' in updates) {
+      if (updates.batting_style) nextParams.set('batting', updates.batting_style);
+      else nextParams.delete('batting');
+    }
+    if ('bowling_style' in updates) {
+      if (updates.bowling_style) nextParams.set('bowling', updates.bowling_style);
+      else nextParams.delete('bowling');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const [pdfGroup, setPdfGroup] = useState('none');
   const [pdfGender, setPdfGender] = useState('all');
@@ -121,7 +146,6 @@ const PlayersPage = () => {
           })).sort((a, b) => (a.player_number ?? 9999) - (b.player_number ?? 9999));
         }
         setPlayers(extractedPlayers);
-        setFilteredPlayers(extractedPlayers);
       }
     } catch (err) {
       console.error("Error fetching data:", err);
@@ -134,18 +158,32 @@ const PlayersPage = () => {
     fetchData();
   }, [auctionCode]);
 
-  const handleFilterChange = (key, value) => {
-    const newFilters = { ...filters, [key]: value };
-    setFilters(newFilters);
+  const roleFilter = filters.player_role;
+  const battingFilter = filters.batting_style;
+  const bowlingFilter = filters.bowling_style;
 
+  useEffect(() => {
     let result = [...players];
-    Object.keys(newFilters).forEach(k => {
-      if (newFilters[k]) {
-        result = result.filter(p => p[k] === newFilters[k]);
-      }
-    });
+    if (roleFilter) result = result.filter(p => p.player_role === roleFilter);
+    if (battingFilter) result = result.filter(p => p.batting_style === battingFilter);
+    if (bowlingFilter) result = result.filter(p => p.bowling_style === bowlingFilter);
     setFilteredPlayers(result);
-    setCurrentPage(1);
+  }, [players, roleFilter, battingFilter, bowlingFilter]);
+
+  useEffect(() => {
+    if (!loading && filteredPlayers.length > 0) {
+      const maxPage = Math.ceil(filteredPlayers.length / playersPerPage);
+      if (currentPage > maxPage) {
+        const nextParams = new URLSearchParams(searchParams);
+        if (maxPage > 1) nextParams.set('page', maxPage.toString());
+        else nextParams.delete('page');
+        setSearchParams(nextParams, { replace: true });
+      }
+    }
+  }, [loading, filteredPlayers.length, currentPage, playersPerPage, searchParams, setSearchParams]);
+
+  const handleFilterChange = (key, value) => {
+    updateUrlParams({ [key]: value, page: 1 });
   };
 
   const handleLogout = () => {
@@ -228,8 +266,10 @@ const PlayersPage = () => {
   if (!auctionCode || (!loading && !activeAuction)) return <Navigate to="/admin" replace />;
 
   const totalPages = Math.ceil(filteredPlayers.length / playersPerPage);
-  const startIndex = (currentPage - 1) * playersPerPage;
+  const safePage = totalPages > 0 ? Math.min(currentPage, totalPages) : 1;
+  const startIndex = (safePage - 1) * playersPerPage;
   const paginatedPlayers = filteredPlayers.slice(startIndex, startIndex + playersPerPage);
+  const filteredPlayerIds = filteredPlayers.map(p => p.id);
 
   const genderLabel = pdfGender === 'Male' ? 'Male ' : pdfGender === 'Female' ? 'Female ' : '';
 
@@ -296,7 +336,7 @@ const PlayersPage = () => {
               options={filterOptions}
             >
               <button
-                onClick={() => setViewMode('grid')}
+                onClick={() => updateUrlParams({ view: 'grid' })}
                 className="btn"
                 style={{
                   padding: '0.4rem 0.8rem', fontSize: '0.8rem',
@@ -308,7 +348,7 @@ const PlayersPage = () => {
                 Grid
               </button>
               <button
-                onClick={() => setViewMode('list')}
+                onClick={() => updateUrlParams({ view: 'list' })}
                 className="btn"
                 style={{
                   padding: '0.4rem 0.8rem', fontSize: '0.8rem',
@@ -340,7 +380,7 @@ const PlayersPage = () => {
                   gap: viewMode === 'grid' ? '2rem' : '1rem'
                 }}>
                   {paginatedPlayers.map(player => (
-                    <PlayerCard key={player.id} player={player} viewMode={viewMode} />
+                    <PlayerCard key={player.id} player={player} viewMode={viewMode} playerIds={filteredPlayerIds} />
                   ))}
                 </div>
 
@@ -348,19 +388,19 @@ const PlayersPage = () => {
                   <div style={{ display: 'flex', justifyContent: 'center', marginTop: '3rem', gap: '1rem', alignItems: 'center' }}>
                     <button
                       className="btn btn-outline"
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                      disabled={safePage === 1}
+                      onClick={() => updateUrlParams({ page: Math.max(1, safePage - 1) })}
                       style={{ padding: '0.5rem 1rem' }}
                     >
                       Previous
                     </button>
                     <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 'bold' }}>
-                      Page {currentPage} of {totalPages}
+                      Page {safePage} of {totalPages}
                     </div>
                     <button
                       className="btn btn-outline"
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                      disabled={safePage === totalPages}
+                      onClick={() => updateUrlParams({ page: Math.min(totalPages, safePage + 1) })}
                       style={{ padding: '0.5rem 1rem' }}
                     >
                       Next

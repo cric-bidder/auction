@@ -258,6 +258,58 @@ export const PROJECTOR_THEMES = [
     soldBanner: 'linear-gradient(135deg, #082f49 0%, #031320 100%)',
     soldBorder: '#38bdf8',
     soldGlow: 'rgba(56, 189, 248, 0.65)'
+  },
+  {
+    id: 'holo_3d_stadium',
+    name: '🌌 3D Hologram Stadium',
+    icon: '🌌',
+    tagline: 'Volumetric Neon Cyan, Gold & Deep Space Arena',
+    texture: 'hex_grid',
+    accentPrimary: '#38bdf8',
+    accentSecondary: '#ffd700',
+    accentGreen: '#39ff14',
+    bgGradient: 'radial-gradient(ellipse at 50% 15%, #0b1e3b 0%, #050b18 55%, #010308 100%)',
+    bgCanvas: '#010308',
+    cardBg: 'rgba(8, 22, 48, 0.82)',
+    cardBorder: 'rgba(56, 189, 248, 0.45)',
+    cardBorderHover: '#ffd700',
+    headerBg: 'linear-gradient(180deg, rgba(11, 30, 59, 0.98) 0%, rgba(2, 6, 18, 0.94) 100%)',
+    headerBorder: 'rgba(56, 189, 248, 0.55)',
+    glowColor: 'rgba(56, 189, 248, 0.55)',
+    spotlightColor: 'rgba(255, 215, 0, 0.22)',
+    ballColor: '#38bdf8',
+    ballTrail: 'rgba(255, 215, 0, 0.95)',
+    badgeBg: 'linear-gradient(135deg, #38bdf8, #ffd700)',
+    badgeText: '#020617',
+    soldBanner: 'linear-gradient(135deg, #071936 0%, #020617 100%)',
+    soldBorder: '#38bdf8',
+    soldGlow: 'rgba(56, 189, 248, 0.7)'
+  },
+  {
+    id: 'ipl_drone_royal',
+    name: '🚁 IPL Drone Royal Gold & Navy',
+    icon: '🚁',
+    tagline: 'TATA IPL Auction Arena Royal Sapphire & Gold',
+    texture: 'radial_gold',
+    accentPrimary: '#ffd700',
+    accentSecondary: '#38bdf8',
+    accentGreen: '#39ff14',
+    bgGradient: 'radial-gradient(ellipse at 50% 20%, #0d2b6b 0%, #050f2c 52%, #02040a 100%)',
+    bgCanvas: '#02040a',
+    cardBg: 'rgba(8, 25, 68, 0.86)',
+    cardBorder: 'rgba(255, 215, 0, 0.45)',
+    cardBorderHover: '#ffd700',
+    headerBg: 'linear-gradient(180deg, rgba(13, 43, 107, 0.98) 0%, rgba(2, 6, 20, 0.95) 100%)',
+    headerBorder: 'rgba(255, 215, 0, 0.55)',
+    glowColor: 'rgba(255, 215, 0, 0.5)',
+    spotlightColor: 'rgba(56, 189, 248, 0.22)',
+    ballColor: '#ffd700',
+    ballTrail: 'rgba(56, 189, 248, 0.95)',
+    badgeBg: 'linear-gradient(135deg, #ffd700, #f59e0b)',
+    badgeText: '#020617',
+    soldBanner: 'linear-gradient(135deg, #0b2459 0%, #020617 100%)',
+    soldBorder: '#ffd700',
+    soldGlow: 'rgba(255, 215, 0, 0.7)'
   }
 ];
 
@@ -275,6 +327,18 @@ export const PROJECTOR_LAYOUT_VIEWS = [
     name: '🏟️ Classic Split View',
     tagline: 'Standard 2-Column Hero & Bid Details',
     desc: 'Player Card on left with bid stats, participating teams on right'
+  },
+  {
+    id: 'classic_split_3d',
+    name: '🧊 Classic Split 3D Stage',
+    tagline: 'Three.js 3D Stadium & Interactive Depth Cards',
+    desc: 'Classic Split layout enhanced with a real-time 3D WebGL stadium stage, floating 3D cricket ball & 3D perspective cards'
+  },
+  {
+    id: 'ipl_drone_3d',
+    name: '🚁 IPL 3D Flying Drone',
+    tagline: 'Airborne Tilting 3D Auction Drone Showcase',
+    desc: 'IPL-style 3D quad-rotor gold & royal-blue drone hovering and tilting in mid-air with live player display + bid console'
   },
   {
     id: 'cinematic_wide',

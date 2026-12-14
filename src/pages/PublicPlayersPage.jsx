@@ -8,7 +8,7 @@ import FilterBar from '../components/FilterBar';
 import PlayerCard from '../components/PlayerCard';
 
 const PublicPlayersPage = () => {
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const auctionCode = searchParams.get('code');
     const [allAuctions, setAllAuctions] = useState([]);
 
@@ -16,16 +16,45 @@ const PublicPlayersPage = () => {
     const [players, setPlayers] = useState([]);
     const [filteredPlayers, setFilteredPlayers] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [viewMode, setViewMode] = useState('grid');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [searchTerm, setSearchTerm] = useState('');
     const playersPerPage = 20;
 
-    const [filters, setFilters] = useState({
-        player_role: '',
-        batting_style: '',
-        bowling_style: ''
-    });
+    const currentPage = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const viewMode = searchParams.get('view') === 'list' ? 'list' : 'grid';
+    const searchTerm = searchParams.get('q') || '';
+    const filters = {
+        player_role: searchParams.get('role') || '',
+        batting_style: searchParams.get('batting') || '',
+        bowling_style: searchParams.get('bowling') || ''
+    };
+
+    const updateUrlParams = (updates) => {
+        const nextParams = new URLSearchParams(searchParams);
+        if ('page' in updates) {
+            if (updates.page > 1) nextParams.set('page', updates.page.toString());
+            else nextParams.delete('page');
+        }
+        if ('view' in updates) {
+            if (updates.view && updates.view !== 'grid') nextParams.set('view', updates.view);
+            else nextParams.delete('view');
+        }
+        if ('q' in updates) {
+            if (updates.q) nextParams.set('q', updates.q);
+            else nextParams.delete('q');
+        }
+        if ('player_role' in updates) {
+            if (updates.player_role) nextParams.set('role', updates.player_role);
+            else nextParams.delete('role');
+        }
+        if ('batting_style' in updates) {
+            if (updates.batting_style) nextParams.set('batting', updates.batting_style);
+            else nextParams.delete('batting');
+        }
+        if ('bowling_style' in updates) {
+            if (updates.bowling_style) nextParams.set('bowling', updates.bowling_style);
+            else nextParams.delete('bowling');
+        }
+        setSearchParams(nextParams, { replace: true });
+    };
 
     const filterOptions = {
         player_role: ['Batter', 'Bowler', 'All Rounder', 'Wicket Keeper'],
@@ -89,7 +118,6 @@ const PublicPlayersPage = () => {
                             })).sort((a, b) => (a.player_number ?? 9999) - (b.player_number ?? 9999));
 
                             setPlayers(mergedPlayers);
-                            applyFilters(mergedPlayers, filters, searchTerm);
                         } else {
                             setPlayers([]);
                             setFilteredPlayers([]);
@@ -116,46 +144,56 @@ const PublicPlayersPage = () => {
         fetchPublicData();
     }, [auctionCode]);
 
-    const applyFilters = (allPlayers, currentFilters, currentSearch) => {
-        let result = [...allPlayers];
+    const roleFilter = filters.player_role;
+    const battingFilter = filters.batting_style;
+    const bowlingFilter = filters.bowling_style;
 
-        // Apply dropdown filters
-        Object.keys(currentFilters).forEach(k => {
-            if (currentFilters[k]) {
-                result = result.filter(p => p[k] === currentFilters[k]);
-            }
-        });
+    useEffect(() => {
+        let result = [...players];
 
-        // Apply text search (name, area, and number)
-        if (currentSearch) {
-            const lowSearch = currentSearch.toLowerCase();
+        if (roleFilter) result = result.filter(p => p.player_role === roleFilter);
+        if (battingFilter) result = result.filter(p => p.batting_style === battingFilter);
+        if (bowlingFilter) result = result.filter(p => p.bowling_style === bowlingFilter);
+
+        if (searchTerm) {
+            const lowSearch = searchTerm.toLowerCase();
             result = result.filter(p => 
                 `${p.first_name || ''} ${p.last_name || ''}`.toLowerCase().includes(lowSearch) ||
                 (p.area && p.area.toLowerCase().includes(lowSearch)) ||
-                (p.player_number && p.player_number.toString().includes(currentSearch))
+                (p.player_number && p.player_number.toString().includes(searchTerm))
             );
         }
 
         setFilteredPlayers(result);
-        setCurrentPage(1);
-    };
+    }, [players, searchTerm, roleFilter, battingFilter, bowlingFilter]);
+
+    useEffect(() => {
+        if (!loading && filteredPlayers.length > 0) {
+            const maxPage = Math.ceil(filteredPlayers.length / playersPerPage);
+            if (currentPage > maxPage) {
+                const nextParams = new URLSearchParams(searchParams);
+                if (maxPage > 1) nextParams.set('page', maxPage.toString());
+                else nextParams.delete('page');
+                setSearchParams(nextParams, { replace: true });
+            }
+        }
+    }, [loading, filteredPlayers.length, currentPage, playersPerPage, searchParams, setSearchParams]);
 
     const handleFilterChange = (key, value) => {
-        const newFilters = { ...filters, [key]: value };
-        setFilters(newFilters);
-        applyFilters(players, newFilters, searchTerm);
+        updateUrlParams({ [key]: value, page: 1 });
     };
 
     const handleSearchChange = (value) => {
-        setSearchTerm(value);
-        applyFilters(players, filters, value);
+        updateUrlParams({ q: value, page: 1 });
     };
 
     if (loading) return <Loader message="LOADING ALL PLAYERS..." />;
 
     const totalPages = Math.ceil(filteredPlayers.length / playersPerPage);
-    const startIndex = (currentPage - 1) * playersPerPage;
+    const safePage = totalPages > 0 ? Math.min(currentPage, totalPages) : 1;
+    const startIndex = (safePage - 1) * playersPerPage;
     const paginatedPlayers = filteredPlayers.slice(startIndex, startIndex + playersPerPage);
+    const filteredPlayerIds = filteredPlayers.map(p => p.id);
 
     return (
         <div className="flex-col min-h-screen">
@@ -220,7 +258,7 @@ const PublicPlayersPage = () => {
                                 </div>
                                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                                     <button
-                                        onClick={() => setViewMode('grid')}
+                                        onClick={() => updateUrlParams({ view: 'grid' })}
                                         className="btn"
                                         style={{
                                             padding: '0.6rem 1rem', fontSize: '0.85rem',
@@ -233,7 +271,7 @@ const PublicPlayersPage = () => {
                                         Grid
                                     </button>
                                     <button
-                                        onClick={() => setViewMode('list')}
+                                        onClick={() => updateUrlParams({ view: 'list' })}
                                         className="btn"
                                         style={{
                                             padding: '0.6rem 1rem', fontSize: '0.85rem',
@@ -286,7 +324,7 @@ const PublicPlayersPage = () => {
                                     gap: viewMode === 'grid' ? '2rem' : '1rem'
                                 }}>
                                     {paginatedPlayers.map(player => (
-                                        <PlayerCard key={player.id} player={player} viewMode={viewMode} />
+                                        <PlayerCard key={player.id} player={player} viewMode={viewMode} playerIds={filteredPlayerIds} />
                                     ))}
                                 </div>
 
@@ -294,19 +332,19 @@ const PublicPlayersPage = () => {
                                     <div style={{ display: 'flex', justifyContent: 'center', marginTop: '3rem', gap: '1rem', alignItems: 'center' }}>
                                         <button
                                             className="btn btn-outline"
-                                            disabled={currentPage === 1}
-                                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                            disabled={safePage === 1}
+                                            onClick={() => updateUrlParams({ page: Math.max(1, safePage - 1) })}
                                             style={{ padding: '0.5rem 1rem' }}
                                         >
                                             Previous
                                         </button>
                                         <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 'bold', background: 'var(--glass-bg)', padding: '0.4rem 1rem', borderRadius: '4px' }}>
-                                            Page {currentPage} of {totalPages}
+                                            Page {safePage} of {totalPages}
                                         </div>
                                         <button
                                             className="btn btn-outline"
-                                            disabled={currentPage === totalPages}
-                                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                            disabled={safePage === totalPages}
+                                            onClick={() => updateUrlParams({ page: Math.min(totalPages, safePage + 1) })}
                                             style={{ padding: '0.5rem 1rem' }}
                                         >
                                             Next

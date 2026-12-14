@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { Loader } from '../components/Loader';
@@ -23,6 +23,10 @@ import {
   GridTeamAutoSlider
 } from '../components/ProjectorTeamSliders';
 import defaultAuctionLogo from '../assets/hero.png';
+
+const Projector3DStage = React.lazy(() => import('../components/Projector3DStage'));
+const ClassicSplit3DView = React.lazy(() => import('../components/ClassicSplit3DView'));
+const IPLDrone3DView = React.lazy(() => import('../components/IPLDrone3DView'));
 
 const LiveAuctionProjectorPage = () => {
     const [searchParams] = useSearchParams();
@@ -964,6 +968,13 @@ const LiveAuctionProjectorPage = () => {
 
             {/* Stadium Ambient Floodlights */}
             <StadiumFloodlights theme={currentTheme} />
+
+            {/* Three.js 3D Stadium Stage (active in 3D view or 3D Hologram theme) */}
+            {(layoutView === 'classic_split_3d' || (currentTheme?.id === 'holo_3d_stadium' && layoutView !== 'ipl_drone_3d')) && (
+                <Suspense fallback={null}>
+                    <Projector3DStage theme={currentTheme} bidPulseKey={bidStrikeTrigger} />
+                </Suspense>
+            )}
 
             {/* Dynamic Bid Animation Engine (Ball Comet, Sixer Flash, Gavel Slam, Lightning) */}
             <BidAnimationEngine triggerKey={bidStrikeTrigger} theme={currentTheme} variety={bidVariety} />
@@ -2311,6 +2322,43 @@ const LiveAuctionProjectorPage = () => {
                                 )}
                             </div>
                         </div>
+                    ) : layoutView === 'ipl_drone_3d' ? (
+                        /* ================= VIEW 10: IPL 3D FLYING DRONE ================= */
+                        <Suspense fallback={null}>
+                            <IPLDrone3DView
+                                activePlayer={activePlayer}
+                                activeAuction={activeAuction}
+                                currentTheme={currentTheme}
+                                winningTeam={winningTeam}
+                                teams={teams}
+                                allAuctionPlayers={allAuctionPlayers}
+                                getTeamRemainingPurse={getTeamRemainingPurse}
+                                activePlayerAgeLabel={activePlayerAgeLabel}
+                                activePlayerVillage={activePlayerVillage}
+                                imageError={imageError}
+                                onImageError={() => setImageError(true)}
+                                isMobile={isMobile}
+                                bidPulseKey={bidStrikeTrigger}
+                            />
+                        </Suspense>
+                    ) : layoutView === 'classic_split_3d' ? (
+                        /* ================= VIEW 9: CLASSIC SPLIT 3D STAGE ================= */
+                        <Suspense fallback={null}>
+                            <ClassicSplit3DView
+                                activePlayer={activePlayer}
+                                activeAuction={activeAuction}
+                                currentTheme={currentTheme}
+                                winningTeam={winningTeam}
+                                teams={teams}
+                                allAuctionPlayers={allAuctionPlayers}
+                                getTeamRemainingPurse={getTeamRemainingPurse}
+                                activePlayerAgeLabel={activePlayerAgeLabel}
+                                activePlayerVillage={activePlayerVillage}
+                                imageError={imageError}
+                                onImageError={() => setImageError(true)}
+                                isMobile={isMobile}
+                            />
+                        </Suspense>
                     ) : (
                         /* ================= VIEW 1: CLASSIC SPLIT (DEFAULT) ================= */
                         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between', gap: '14px', minHeight: 0, overflow: 'hidden' }}>
