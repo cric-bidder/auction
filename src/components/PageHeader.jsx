@@ -39,6 +39,7 @@ const PageHeader = ({ title, subtitle, showLogos = true, showNav = true, mode = 
     { path: '/team-budget', label: 'Squad Purses', icon: '🛡️' },
     { path: '/all-players', label: 'Players Pool', icon: '👥' },
     { path: '/stats', label: 'Auction Stats', icon: '📊' },
+    { path: '/sponsors', label: 'Sponsors', icon: '🌟' },
     { path: '/live-auction-projector', label: 'Live Screen', icon: '📺' },
     { path: '/register', label: 'Register', icon: '📝' },
     { path: '/pricing', label: 'Pricing', icon: '💰' }

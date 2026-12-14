@@ -25,6 +25,7 @@ const TeamDetailsPage = React.lazy(() => import('./pages/TeamDetailsPage'));
 const LiveAuctionProjectorPage = React.lazy(() => import('./pages/LiveAuctionProjectorPage'));
 const PublicPlayersPage = React.lazy(() => import('./pages/PublicPlayersPage'));
 const StatsPage = React.lazy(() => import('./pages/StatsPage'));
+const SponsorsPage = React.lazy(() => import('./pages/SponsorsPage'));
 const TeamBudgetPage = React.lazy(() => import('./pages/TeamBudgetPage'));
 const AdminInvitationsPage = React.lazy(() => import('./pages/AdminInvitationsPage'));
 const AdminSponsorsPage = React.lazy(() => import('./pages/AdminSponsorsPage'));
@@ -50,6 +51,7 @@ function App() {
           <Route path="/all-players" element={<PublicPlayersPage />} />
           <Route path="/team-budget" element={<TeamBudgetPage />} />
           <Route path="/stats" element={<StatsPage />} />
+          <Route path="/sponsors" element={<SponsorsPage />} />
 
           <Route path="/stream-setup" element={<ProtectedRoute><StreamSetupPage /></ProtectedRoute>} />
 

@@ -123,6 +123,7 @@ const LandingPage = () => {
                 <Link to={getNavUrl("/stats")} className="landing-nav-link">Stats</Link>
               </>
             )}
+            <Link to={getNavUrl("/sponsors")} className="landing-nav-link">Sponsors</Link>
             <Link to={getNavUrl("/register")} className="landing-nav-link">Register</Link>
             <Link to={getNavUrl("/pricing")} className="landing-nav-link">Pricing</Link>
             <Link to={getNavUrl("/admin")} className="landing-nav-cta">
@@ -146,6 +147,7 @@ const LandingPage = () => {
                 <Link to={getNavUrl("/stats")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Stats</Link>
               </>
             )}
+            <Link to={getNavUrl("/sponsors")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Sponsors</Link>
             <Link to={getNavUrl("/register")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Register</Link>
             <Link to={getNavUrl("/pricing")} className="landing-nav-link" onClick={() => setMobileMenuOpen(false)}>Pricing</Link>
             <Link to={getNavUrl("/admin")} className="landing-nav-cta" style={{ justifyContent: 'center' }} onClick={() => setMobileMenuOpen(false)}>
@@ -628,6 +630,7 @@ const LandingPage = () => {
                 <Link to={getNavUrl("/stats")} className="landing-footer-link">Stats</Link>
               </>
             )}
+            <Link to={getNavUrl("/sponsors")} className="landing-footer-link">Sponsors</Link>
             <Link to={getNavUrl("/register")} className="landing-footer-link">Register</Link>
             <Link to={getNavUrl("/pricing")} className="landing-footer-link">Pricing</Link>
             <Link to={getNavUrl("/admin")} className="landing-footer-link">Admin</Link>

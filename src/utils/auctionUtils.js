@@ -82,3 +82,60 @@ export const calculateAge = (dob) => {
     }
     return age >= 0 ? age : null;
 };
+
+const getFirstGrapheme = (str) => {
+    if (!str) return '';
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+        const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+        const iter = segmenter.segment(str)[Symbol.iterator]();
+        const first = iter.next();
+        return first.done ? '' : first.value.segment;
+    }
+    return Array.from(str)[0] || '';
+};
+
+const getFirstGraphemes = (str, count = 2) => {
+    if (!str) return '';
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+        const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+        const segments = [];
+        for (const { segment } of segmenter.segment(str)) {
+            segments.push(segment);
+            if (segments.length >= count) break;
+        }
+        return segments.join('');
+    }
+    return Array.from(str).slice(0, count).join('');
+};
+
+/**
+ * Derive short initials for a sponsor name (e.g. "Ronak Patel" -> "RP").
+ * Handles prefixed labels like "Category: Sponsor Name (City)" and Unicode scripts.
+ */
+export const getSponsorShortName = (name) => {
+    if (!name || typeof name !== 'string') return 'SP';
+    let cleaned = name.trim();
+    if (!cleaned) return 'SP';
+
+    // Prefer the name after ":" when formatted as "Title/Role: Name"
+    const colonIdx = cleaned.indexOf(':');
+    if (colonIdx !== -1) {
+        const afterColon = cleaned.slice(colonIdx + 1).trim();
+        if (afterColon) cleaned = afterColon;
+    }
+
+    // Remove trailing parenthetical location/notes if main text remains
+    const withoutParens = cleaned.replace(/\([^)]*\)/g, ' ').trim();
+    if (withoutParens) cleaned = withoutParens;
+
+    const words = cleaned
+        .split(/\s+/)
+        .map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+        .filter(Boolean);
+
+    if (words.length === 0) return 'SP';
+    if (words.length === 1) {
+        return getFirstGraphemes(words[0], 2).toUpperCase();
+    }
+    return (getFirstGrapheme(words[0]) + getFirstGrapheme(words[1])).toUpperCase();
+};

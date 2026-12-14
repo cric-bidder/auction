@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { getOptimizedImageUrl } from '../services/cloudinary';
 import IndianCurrencyDisplay from '../components/IndianCurrencyDisplay';
+import SponsorLogo from '../components/SponsorLogo';
 import { Trophy, Users, Award, Shield, Sparkles, Flame, RefreshCw } from 'lucide-react';
 import { getProjectorTheme } from '../utils/projectorThemes';
 import ProjectorThemeSelector from '../components/ProjectorThemeSelector';
@@ -567,7 +568,7 @@ const YouTubeStreamProjectorPage = () => {
                                 <div style={{
                                     display: 'flex',
                                     gap: '1rem',
-                                    animation: 'marquee 22s linear infinite',
+                                    animation: `marquee ${Math.max(45, (sponsors.length < 4 ? sponsors.length * 2 : sponsors.length) * 7)}s linear infinite`,
                                     whiteSpace: 'nowrap',
                                     width: 'max-content',
                                     padding: '2px 0'
@@ -595,32 +596,15 @@ const YouTubeStreamProjectorPage = () => {
                                             <span style={{ fontSize: '0.78rem', color: '#fff', fontWeight: 'bold', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>
                                                 {sponsor.name}
                                             </span>
-                                            {(sponsor.photo_url || sponsor.logo_url) ? (
-                                                <img
-                                                    src={getOptimizedImageUrl(sponsor.photo_url || sponsor.logo_url, 300)}
-                                                    alt={sponsor.name}
-                                                    style={{
-                                                        height: '42px',
-                                                        width: '110px',
-                                                        objectFit: 'contain',
-                                                        borderRadius: '6px'
-                                                    }}
-                                                />
-                                            ) : (
-                                                <div style={{
-                                                    height: '42px',
-                                                    width: '110px',
-                                                    background: 'rgba(255,255,255,0.05)',
-                                                    borderRadius: '6px',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justify: 'center',
-                                                    fontSize: '0.75rem',
-                                                    color: 'rgba(255,255,255,0.4)',
-                                                }}>
-                                                    {sponsor.name}
-                                                </div>
-                                            )}
+                                            <SponsorLogo
+                                                sponsor={sponsor}
+                                                width="110px"
+                                                height="42px"
+                                                imageWidth={300}
+                                                accentColor={currentTheme?.accentPrimary || '#ffd700'}
+                                                fontSize="1rem"
+                                                borderRadius="6px"
+                                            />
                                         </div>
                                     ))}
                                 </div>

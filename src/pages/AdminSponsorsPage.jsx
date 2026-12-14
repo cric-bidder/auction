@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../services/supabase';
-import { uploadToCloudinary, deleteFromCloudinary, getOptimizedImageUrl } from '../services/cloudinary';
+import { uploadToCloudinary, deleteFromCloudinary } from '../services/cloudinary';
 import PageHeader from '../components/PageHeader';
 import { Loader } from '../components/Loader';
+import SponsorLogo from '../components/SponsorLogo';
 
 const AdminSponsorsPage = () => {
   const isAuthenticated = localStorage.getItem('cap_admin_auth') === 'true';
@@ -246,7 +247,7 @@ const AdminSponsorsPage = () => {
           <div>
             <h2 style={{ color: 'var(--text-main)', margin: 0 }}>Active Scope: {activeAuction ? activeAuction.auction_name : 'None'}</h2>
           </div>
-          <div style={{ display: 'flex', gap: '1rem' }}>
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
             <button 
               onClick={() => {
                 if (showForm) resetForm();
@@ -257,6 +258,11 @@ const AdminSponsorsPage = () => {
             >
               {showForm ? 'Cancel' : '➕ Add Sponsor'}
             </button>
+            {auctionCode && (
+              <Link to={`/sponsors?code=${encodeURIComponent(auctionCode)}`} className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.9rem', borderColor: 'var(--accent-green)', color: 'var(--accent-green)' }}>
+                🌟 Public Sponsors Page
+              </Link>
+            )}
             <Link to="/admin" className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}>← Back to Admin</Link>
           </div>
         </div>
@@ -382,17 +388,15 @@ const AdminSponsorsPage = () => {
                   {sponsors.map(sponsor => (
                     <tr key={sponsor.id} style={{ borderBottom: '1px solid var(--glass-border)', background: 'rgba(0,0,0,0.1)' }}>
                       <td style={{ padding: '0.8rem 1rem' }}>
-                        {sponsor.photo_url ? (
-                          <img 
-                            src={getOptimizedImageUrl(sponsor.photo_url, 100)} 
-                            alt={sponsor.name} 
-                            style={{ width: '50px', height: '40px', objectFit: 'contain', background: 'rgba(255,255,255,0.02)', padding: '2px', borderRadius: '4px' }} 
-                          />
-                        ) : (
-                          <div style={{ width: '50px', height: '40px', borderRadius: '4px', background: 'rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                            No Logo
-                          </div>
-                        )}
+                        <SponsorLogo
+                          sponsor={sponsor}
+                          width="50px"
+                          height="40px"
+                          imageWidth={100}
+                          fontSize="0.85rem"
+                          borderRadius="4px"
+                          style={{ padding: '2px' }}
+                        />
                       </td>
                       <td style={{ padding: '0.8rem 1rem', fontWeight: 'bold', color: 'var(--text-main)' }}>{sponsor.name}</td>
                       <td style={{ padding: '0.8rem 1rem', fontSize: '0.9rem', color: 'var(--text-main)' }}>{sponsor.number || '-'}</td>

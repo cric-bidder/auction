@@ -9,6 +9,7 @@ import { formatIndianCurrencyWords } from '../utils/currencyUtils';
 import { calculateAge } from '../utils/auctionUtils';
 import { getProjectorTheme } from '../utils/projectorThemes';
 import ProjectorThemeSelector from '../components/ProjectorThemeSelector';
+import SponsorLogo from '../components/SponsorLogo';
 import { soundEngine } from '../services/soundEffects';
 import {
   StadiumFloodlights,
@@ -63,6 +64,7 @@ const LiveAuctionProjectorPage = () => {
     const [lastUnsoldPlayer, setLastUnsoldPlayer] = useState(null);
     const [isMobile, setIsMobile] = useState(window.innerWidth <= 700);
     const [isSmall, setIsSmall] = useState(window.innerWidth <= 600);
+    const [waitingSponsorPage, setWaitingSponsorPage] = useState(0);
     const [imageError, setImageError] = useState(false);
     const [soldImageError, setSoldImageError] = useState(false);
     const [unsoldImageError, setUnsoldImageError] = useState(false);
@@ -115,6 +117,20 @@ const LiveAuctionProjectorPage = () => {
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, []);
+
+    const waitingSponsorsPerPage = isMobile ? 4 : 8;
+    const totalWaitingSponsorPages = Math.max(1, Math.ceil((sponsors?.length || 0) / waitingSponsorsPerPage));
+    const safeWaitingSponsorPage = waitingSponsorPage % totalWaitingSponsorPages;
+
+    useEffect(() => {
+        if (activePlayer || showSoldOverlay || showUnsoldOverlay || totalWaitingSponsorPages <= 1) {
+            return;
+        }
+        const timer = setInterval(() => {
+            setWaitingSponsorPage(prev => (prev + 1) % totalWaitingSponsorPages);
+        }, 5000);
+        return () => clearInterval(timer);
+    }, [activePlayer, showSoldOverlay, showUnsoldOverlay, totalWaitingSponsorPages]);
 
     const fetchData = async (forceSponsors = false) => {
         try {
@@ -1212,99 +1228,294 @@ const LiveAuctionProjectorPage = () => {
                     </div>
                 ) : !activePlayer && !showSoldOverlay && !showUnsoldOverlay && layoutView !== 'sponsor_showcase' ? (
                     <div style={{
-                        flex: 1, display: 'flex', flexDirection: 'column',
-                        alignItems: 'center', justifyContent: 'center',
-                        textAlign: 'center', padding: '1rem',
+                        flex: 1,
+                        minHeight: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: sponsors && sponsors.length > 0 ? 'space-between' : 'center',
+                        textAlign: 'center',
+                        padding: sponsors && sponsors.length > 0 ? 'clamp(6px, 1vh, 14px) 0.5rem' : '1rem',
+                        gap: 'clamp(10px, 1.5vh, 18px)',
+                        overflow: 'hidden',
                     }}>
-                        <div style={{ position: 'relative', width: '250px', height: '160px', marginBottom: '1rem' }}>
-                            <svg width="250" height="160" viewBox="0 0 250 200" style={{ overflow: 'visible' }}>
-                                <defs>
-                                    <linearGradient id="pitchGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-                                        <stop offset="0%" stopColor="#111827" stopOpacity="0.8" />
-                                        <stop offset="100%" stopColor="transparent" />
-                                    </linearGradient>
-                                    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-                                        <stop offset="0%" stopColor="var(--accent-gold)" stopOpacity="0.3" />
-                                        <stop offset="100%" stopColor="transparent" />
-                                    </radialGradient>
-                                </defs>
-
-                                {/* Glowing background halo */}
-                                <circle cx="125" cy="100" r="80" fill="url(#glow)" style={{ animation: 'pulseGlow 3s infinite ease-in-out' }} />
-
-                                {/* Pitch/Ground representation */}
-                                <ellipse cx="125" cy="145" rx="100" ry="12" fill="url(#pitchGrad)" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
-
-                                {/* Stumps / Wickets */}
-                                <g stroke="rgba(255,255,255,0.3)" strokeWidth="3" strokeLinecap="round" fill="none">
-                                    <line x1="165" y1="140" x2="165" y2="70" />
-                                    <line x1="173" y1="140" x2="173" y2="70" />
-                                    <line x1="181" y1="140" x2="181" y2="70" />
-                                    {/* Bails */}
-                                    <line x1="162" y1="67" x2="184" y2="67" strokeWidth="2.5" stroke="var(--accent-gold)" />
-                                </g>
-
-                                {/* Batsman Silhouette */}
-                                <g className="batsman-anim" style={{ transformOrigin: '70px 140px' }}>
-                                    {/* Body */}
-                                    <path d="M 60,140 Q 55,105 65,90 T 75,70" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="8" strokeLinecap="round" />
-                                    {/* Head */}
-                                    <circle cx="75" cy="60" r="8" fill="rgba(255,255,255,0.5)" />
-                                    {/* Leg Left */}
-                                    <path d="M 60,140 L 52,165" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="8" strokeLinecap="round" />
-                                    {/* Leg Right */}
-                                    <path d="M 60,140 L 70,165" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="8" strokeLinecap="round" />
-
-                                    {/* Arms holding the bat */}
-                                    <path d="M 65,90 Q 85,90 95,95" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="6" strokeLinecap="round" />
-
-                                    {/* Bat */}
-                                    <g>
-                                        {/* Grip */}
-                                        <line x1="70" y1="85" x2="105" y2="55" stroke="#ffd700" strokeWidth="4" strokeLinecap="round" />
-                                        {/* Blade */}
-                                        <path d="M 100,60 L 140,25 L 146,30 L 106,65 Z" fill="var(--accent-gold)" stroke="rgba(0,0,0,0.2)" strokeWidth="1" />
-
-                                        <animateTransform
-                                            attributeName="transform"
-                                            type="rotate"
-                                            values="0 70 85; -35 70 85; 60 70 85; 0 70 85; 0 70 85"
-                                            keyTimes="0; 0.3; 0.45; 0.7; 1"
-                                            dur="2.5s"
-                                            repeatCount="indefinite"
-                                        />
-                                    </g>
-                                </g>
-
-                                {/* Ball */}
-                                <circle r="7" fill="#ef4444" style={{ filter: 'drop-shadow(0 0 6px #ef4444)' }}>
-                                    <animate attributeName="cx" values="-30; 50; 95; 98; 260" keyTimes="0; 0.25; 0.45; 0.46; 0.65" dur="2.5s" repeatCount="indefinite" />
-                                    <animate attributeName="cy" values="60; 125; 85; 80; -40" keyTimes="0; 0.25; 0.45; 0.46; 0.65" dur="2.5s" repeatCount="indefinite" />
-                                    <animate attributeName="opacity" values="0; 1; 1; 1; 1; 0; 0" keyTimes="0; 0.05; 0.25; 0.45; 0.65; 0.75; 1" dur="2.5s" repeatCount="indefinite" />
-                                </circle>
-
-                                {/* Impact sparks */}
-                                <circle cx="95" cy="85" fill="none" stroke="#fff" strokeWidth="2">
-                                    <animate attributeName="r" values="1; 1; 18; 1" keyTimes="0; 0.43; 0.55; 1" dur="2.5s" repeatCount="indefinite" />
-                                    <animate attributeName="opacity" values="0; 0; 1; 0; 0" keyTimes="0; 0.43; 0.45; 0.55; 1" dur="2.5s" repeatCount="indefinite" />
-                                </circle>
-                            </svg>
-                        </div>
-                        <h1 style={{
-                            fontSize: 'clamp(1.5rem, 4vw, 3rem)',
-                            color: 'var(--accent-gold)',
-                            margin: 0,
-                            letterSpacing: '3px',
-                            fontWeight: 900,
-                            textShadow: '0 0 20px rgba(255, 215, 0, 0.4)',
-                            textTransform: 'uppercase',
-                            animation: 'pulseText 2s infinite'
+                        {/* Waiting for Next Turn Hero Banner (Batsman Animation + Title + Subtitle) */}
+                        <div style={{
+                            display: 'flex',
+                            flexDirection: (sponsors && sponsors.length > 0 && !isMobile) ? 'row' : 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: (sponsors && sponsors.length > 0 && !isMobile) ? 'clamp(16px, 2.5vw, 32px)' : '0.4rem',
+                            flexShrink: 0,
+                            padding: sponsors && sponsors.length > 0 ? 'clamp(6px, 1vh, 12px) clamp(14px, 2.5vw, 32px)' : 0,
+                            borderRadius: sponsors && sponsors.length > 0 ? '18px' : 0,
+                            background: sponsors && sponsors.length > 0 ? (currentTheme?.cardBg || 'rgba(15, 23, 42, 0.72)') : 'transparent',
+                            border: sponsors && sponsors.length > 0 ? `1.5px solid ${currentTheme?.accentPrimary || '#ffd700'}44` : 'none',
+                            boxShadow: sponsors && sponsors.length > 0 ? `0 10px 30px rgba(0,0,0,0.45), 0 0 25px ${currentTheme?.glowColor || 'rgba(255,215,0,0.12)'}` : 'none',
                         }}>
-                            Waiting for next turn...
-                        </h1>
-                        <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '1rem', marginTop: '0.5rem', fontStyle: 'italic' }}>
-                            Organizers are preparing the next player card
-                        </p>
+                            <div style={{
+                                position: 'relative',
+                                width: sponsors && sponsors.length > 0 ? (isMobile ? '130px' : '170px') : '250px',
+                                height: sponsors && sponsors.length > 0 ? (isMobile ? '85px' : '110px') : '160px',
+                                flexShrink: 0,
+                                marginBottom: sponsors && sponsors.length > 0 ? 0 : '1rem'
+                            }}>
+                                <svg width="100%" height="100%" viewBox="0 0 250 200" style={{ overflow: 'visible' }}>
+                                    <defs>
+                                        <linearGradient id="pitchGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                                            <stop offset="0%" stopColor="#111827" stopOpacity="0.8" />
+                                            <stop offset="100%" stopColor="transparent" />
+                                        </linearGradient>
+                                        <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+                                            <stop offset="0%" stopColor="var(--accent-gold)" stopOpacity="0.3" />
+                                            <stop offset="100%" stopColor="transparent" />
+                                        </radialGradient>
+                                    </defs>
+
+                                    {/* Glowing background halo */}
+                                    <circle cx="125" cy="100" r="80" fill="url(#glow)" style={{ animation: 'pulseGlow 3s infinite ease-in-out' }} />
+
+                                    {/* Pitch/Ground representation */}
+                                    <ellipse cx="125" cy="145" rx="100" ry="12" fill="url(#pitchGrad)" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+
+                                    {/* Stumps / Wickets */}
+                                    <g stroke="rgba(255,255,255,0.3)" strokeWidth="3" strokeLinecap="round" fill="none">
+                                        <line x1="165" y1="140" x2="165" y2="70" />
+                                        <line x1="173" y1="140" x2="173" y2="70" />
+                                        <line x1="181" y1="140" x2="181" y2="70" />
+                                        {/* Bails */}
+                                        <line x1="162" y1="67" x2="184" y2="67" strokeWidth="2.5" stroke="var(--accent-gold)" />
+                                    </g>
+
+                                    {/* Batsman Silhouette */}
+                                    <g className="batsman-anim" style={{ transformOrigin: '70px 140px' }}>
+                                        {/* Body */}
+                                        <path d="M 60,140 Q 55,105 65,90 T 75,70" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="8" strokeLinecap="round" />
+                                        {/* Head */}
+                                        <circle cx="75" cy="60" r="8" fill="rgba(255,255,255,0.5)" />
+                                        {/* Leg Left */}
+                                        <path d="M 60,140 L 52,165" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="8" strokeLinecap="round" />
+                                        {/* Leg Right */}
+                                        <path d="M 60,140 L 70,165" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="8" strokeLinecap="round" />
+
+                                        {/* Arms holding the bat */}
+                                        <path d="M 65,90 Q 85,90 95,95" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="6" strokeLinecap="round" />
+
+                                        {/* Bat */}
+                                        <g>
+                                            {/* Grip */}
+                                            <line x1="70" y1="85" x2="105" y2="55" stroke="#ffd700" strokeWidth="4" strokeLinecap="round" />
+                                            {/* Blade */}
+                                            <path d="M 100,60 L 140,25 L 146,30 L 106,65 Z" fill="var(--accent-gold)" stroke="rgba(0,0,0,0.2)" strokeWidth="1" />
+
+                                            <animateTransform
+                                                attributeName="transform"
+                                                type="rotate"
+                                                values="0 70 85; -35 70 85; 60 70 85; 0 70 85; 0 70 85"
+                                                keyTimes="0; 0.3; 0.45; 0.7; 1"
+                                                dur="2.5s"
+                                                repeatCount="indefinite"
+                                            />
+                                        </g>
+                                    </g>
+
+                                    {/* Ball */}
+                                    <circle r="7" fill="#ef4444" style={{ filter: 'drop-shadow(0 0 6px #ef4444)' }}>
+                                        <animate attributeName="cx" values="-30; 50; 95; 98; 260" keyTimes="0; 0.25; 0.45; 0.46; 0.65" dur="2.5s" repeatCount="indefinite" />
+                                        <animate attributeName="cy" values="60; 125; 85; 80; -40" keyTimes="0; 0.25; 0.45; 0.46; 0.65" dur="2.5s" repeatCount="indefinite" />
+                                        <animate attributeName="opacity" values="0; 1; 1; 1; 1; 0; 0" keyTimes="0; 0.05; 0.25; 0.45; 0.65; 0.75; 1" dur="2.5s" repeatCount="indefinite" />
+                                    </circle>
+
+                                    {/* Impact sparks */}
+                                    <circle cx="95" cy="85" fill="none" stroke="#fff" strokeWidth="2">
+                                        <animate attributeName="r" values="1; 1; 18; 1" keyTimes="0; 0.43; 0.55; 1" dur="2.5s" repeatCount="indefinite" />
+                                        <animate attributeName="opacity" values="0; 0; 1; 0; 0" keyTimes="0; 0.43; 0.45; 0.55; 1" dur="2.5s" repeatCount="indefinite" />
+                                    </circle>
+                                </svg>
+                            </div>
+
+                            <div style={{ textAlign: (sponsors && sponsors.length > 0 && !isMobile) ? 'left' : 'center' }}>
+                                <h1 style={{
+                                    fontSize: sponsors && sponsors.length > 0 ? 'clamp(1.25rem, 2.8vw, 2.3rem)' : 'clamp(1.5rem, 4vw, 3rem)',
+                                    color: currentTheme?.accentPrimary || 'var(--accent-gold)',
+                                    margin: 0,
+                                    letterSpacing: '3px',
+                                    fontWeight: 900,
+                                    textShadow: '0 0 20px rgba(255, 215, 0, 0.4)',
+                                    textTransform: 'uppercase',
+                                    animation: 'pulseText 2s infinite'
+                                }}>
+                                    Waiting for next turn...
+                                </h1>
+                                <p style={{
+                                    color: 'rgba(255,255,255,0.65)',
+                                    fontSize: sponsors && sponsors.length > 0 ? 'clamp(0.8rem, 1.1vw, 0.98rem)' : '1rem',
+                                    margin: '0.35rem 0 0',
+                                    fontStyle: 'italic'
+                                }}>
+                                    Organizers are preparing the next player card
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Full-Screen Tournament Sponsors Wall */}
+                        {sponsors && sponsors.length > 0 && (() => {
+                            const startIdx = safeWaitingSponsorPage * waitingSponsorsPerPage;
+                            const visibleSponsors = sponsors.slice(startIdx, startIdx + waitingSponsorsPerPage);
+                            return (
+                                <div style={{
+                                    flex: 1,
+                                    minHeight: 0,
+                                    width: '100%',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    background: currentTheme?.cardBg || 'rgba(15, 23, 42, 0.78)',
+                                    border: `1.5px solid ${currentTheme?.cardBorder || 'rgba(255, 215, 0, 0.3)'}`,
+                                    borderRadius: '20px',
+                                    padding: 'clamp(10px, 1.5vh, 18px) clamp(12px, 2vw, 24px)',
+                                    boxShadow: `0 15px 40px rgba(0,0,0,0.55), inset 0 0 24px ${currentTheme?.accentPrimary || '#ffd700'}12`,
+                                    overflow: 'hidden',
+                                }}>
+                                    <div style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        marginBottom: 'clamp(8px, 1.2vh, 14px)',
+                                        paddingBottom: '8px',
+                                        borderBottom: '1px solid rgba(255,255,255,0.1)',
+                                        flexShrink: 0,
+                                    }}>
+                                        <div
+                                            onClick={() => fetchData(true)}
+                                            style={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '8px',
+                                                cursor: 'pointer',
+                                                userSelect: 'none',
+                                            }}
+                                            title="Click to reload sponsors"
+                                        >
+                                            <span style={{ fontSize: '1.1rem' }}>🌟</span>
+                                            <span style={{
+                                                fontSize: 'clamp(0.82rem, 1.2vw, 1.05rem)',
+                                                fontWeight: 900,
+                                                letterSpacing: '2.5px',
+                                                color: currentTheme?.accentPrimary || '#ffd700',
+                                                textTransform: 'uppercase',
+                                            }}>
+                                                Tournament Sponsors ({sponsors.length})
+                                            </span>
+                                        </div>
+
+                                        {totalWaitingSponsorPages > 1 && (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                {Array.from({ length: totalWaitingSponsorPages }).map((_, idx) => (
+                                                    <span
+                                                        key={idx}
+                                                        onClick={() => setWaitingSponsorPage(idx)}
+                                                        style={{
+                                                            width: idx === safeWaitingSponsorPage ? '22px' : '8px',
+                                                            height: '8px',
+                                                            borderRadius: '10px',
+                                                            background: idx === safeWaitingSponsorPage
+                                                                ? (currentTheme?.accentPrimary || '#ffd700')
+                                                                : 'rgba(255,255,255,0.25)',
+                                                            cursor: 'pointer',
+                                                            transition: 'all 0.25s ease',
+                                                        }}
+                                                    />
+                                                ))}
+                                                <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)', fontWeight: 700, marginLeft: '4px' }}>
+                                                    {safeWaitingSponsorPage + 1} / {totalWaitingSponsorPages}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div style={{
+                                        flex: 1,
+                                        minHeight: 0,
+                                        display: 'grid',
+                                        gridTemplateColumns: isMobile
+                                            ? 'repeat(auto-fit, minmax(150px, 1fr))'
+                                            : visibleSponsors.length <= 2
+                                                ? `repeat(${visibleSponsors.length}, minmax(260px, 440px))`
+                                                : visibleSponsors.length <= 4
+                                                    ? `repeat(${visibleSponsors.length}, minmax(220px, 1fr))`
+                                                    : 'repeat(4, minmax(200px, 1fr))',
+                                        justifyContent: 'center',
+                                        alignContent: 'stretch',
+                                        gap: 'clamp(10px, 1.5vw, 18px)',
+                                    }}>
+                                        {visibleSponsors.map((sponsor) => (
+                                            <div
+                                                key={sponsor.id}
+                                                style={{
+                                                    background: 'linear-gradient(155deg, rgba(255,255,255,0.07) 0%, rgba(0,0,0,0.65) 100%)',
+                                                    border: `1.5px solid ${currentTheme?.accentPrimary || '#ffd700'}55`,
+                                                    borderRadius: '16px',
+                                                    padding: 'clamp(10px, 1.4vh, 18px)',
+                                                    display: 'flex',
+                                                    flexDirection: 'column',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'space-between',
+                                                    gap: '10px',
+                                                    boxShadow: `0 10px 28px rgba(0,0,0,0.55), inset 0 0 18px ${currentTheme?.accentPrimary || '#ffd700'}14`,
+                                                    minHeight: 0,
+                                                    overflow: 'hidden',
+                                                }}
+                                            >
+                                                <div style={{
+                                                    flex: 1,
+                                                    width: '100%',
+                                                    minHeight: 0,
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                }}>
+                                                    <SponsorLogo
+                                                        sponsor={sponsor}
+                                                        width="100%"
+                                                        height="100%"
+                                                        imageWidth={500}
+                                                        borderRadius="12px"
+                                                        imgStyle={{ maxHeight: '100%', maxWidth: '100%' }}
+                                                    />
+                                                </div>
+                                                <div style={{ width: '100%', textAlign: 'center', flexShrink: 0 }}>
+                                                    <div style={{
+                                                        fontSize: 'clamp(0.85rem, 1.25vw, 1.12rem)',
+                                                        fontWeight: 900,
+                                                        color: '#ffffff',
+                                                        lineHeight: 1.28,
+                                                        display: '-webkit-box',
+                                                        WebkitLineClamp: 2,
+                                                        WebkitBoxOrient: 'vertical',
+                                                        overflow: 'hidden',
+                                                        textShadow: '0 2px 8px rgba(0,0,0,0.85)',
+                                                    }}>
+                                                        {sponsor.name}
+                                                    </div>
+                                                    {sponsor.address && (
+                                                        <div style={{
+                                                            fontSize: 'clamp(0.7rem, 0.9vw, 0.82rem)',
+                                                            color: 'rgba(255,255,255,0.62)',
+                                                            marginTop: '3px',
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis',
+                                                        }}>
+                                                            📍 {sponsor.address}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })()}
                     </div>
                 ) : (
                     /* DYNAMIC PROJECTOR SCREEN VIEWS */
@@ -2237,7 +2448,7 @@ const LiveAuctionProjectorPage = () => {
                                             display: 'flex',
                                             gap: '20px',
                                             alignItems: 'center',
-                                            animation: sponsors.length > 2 ? 'projectorTeamsMarquee 26s linear infinite' : 'none',
+                                            animation: sponsors.length > 2 ? `projectorTeamsMarquee ${Math.max(45, sponsors.length * 8)}s linear infinite` : 'none',
                                             width: 'max-content',
                                             padding: '0 10px',
                                             height: '100%'
@@ -2264,42 +2475,30 @@ const LiveAuctionProjectorPage = () => {
                                                         flexShrink: 0
                                                     }}
                                                 >
-                                                    {sponsor.photo_url ? (
-                                                        <div style={{
-                                                            flex: 1,
-                                                            width: '100%',
-                                                            minHeight: 0,
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            padding: '4px'
-                                                        }}>
-                                                            <img
-                                                                src={getOptimizedImageUrl(sponsor.photo_url, 600)}
-                                                                alt={sponsor.name}
-                                                                style={{
-                                                                    maxHeight: '100%',
-                                                                    maxWidth: '100%',
-                                                                    width: 'auto',
-                                                                    height: 'auto',
-                                                                    objectFit: 'contain',
-                                                                    filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.85))'
-                                                                }}
-                                                            />
-                                                        </div>
-                                                    ) : (
-                                                        <div style={{
-                                                            flex: 1,
-                                                            width: '100%',
-                                                            borderRadius: '12px',
-                                                            background: 'rgba(255,255,255,0.08)',
-                                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                            fontSize: '2.5rem', fontWeight: 900,
-                                                            color: currentTheme?.accentPrimary || '#ffd700'
-                                                        }}>
-                                                            {sponsor.name?.charAt(0) || '⭐'}
-                                                        </div>
-                                                    )}
+                                                    <div style={{
+                                                        flex: 1,
+                                                        width: '100%',
+                                                        minHeight: 0,
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        padding: '4px'
+                                                    }}>
+                                                        <SponsorLogo
+                                                            sponsor={sponsor}
+                                                            width="100%"
+                                                            height="100%"
+                                                            imageWidth={600}
+                                                            borderRadius="10px"
+                                                            imgStyle={{
+                                                                maxHeight: '100%',
+                                                                maxWidth: '100%',
+                                                                width: 'auto',
+                                                                height: 'auto',
+                                                                filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.85))'
+                                                            }}
+                                                        />
+                                                    </div>
                                                     <span style={{
                                                         fontSize: 'clamp(0.88rem, 1.2vw, 1.1rem)',
                                                         fontWeight: 900,
@@ -2573,8 +2772,8 @@ const LiveAuctionProjectorPage = () => {
                     )
                 )}
 
-                {/* Sponsors Ticker - Fixed Pinning & Full Visibility */}
-                {layoutView !== 'sponsor_showcase' && activeAuction && sponsors && sponsors.length > 0 && (
+                {/* Sponsors Ticker - Fixed Pinning & Full Visibility (hidden when waiting screen already displays full-screen sponsors) */}
+                {layoutView !== 'sponsor_showcase' && (activePlayer || showSoldOverlay || showUnsoldOverlay) && activeAuction && sponsors && sponsors.length > 0 && (
                     <div style={{
                         marginTop: 'auto',
                         paddingTop: '6px',
@@ -2614,7 +2813,7 @@ const LiveAuctionProjectorPage = () => {
                             <div style={{
                                 display: 'flex',
                                 gap: '16px',
-                                animation: 'marquee 25s linear infinite',
+                                animation: `marquee ${Math.max(45, (sponsors.length < 4 ? sponsors.length * 2 : sponsors.length) * 7)}s linear infinite`,
                                 whiteSpace: 'nowrap',
                                 width: 'max-content',
                                 padding: '2px 0'
@@ -2642,32 +2841,15 @@ const LiveAuctionProjectorPage = () => {
                                         <span style={{ fontSize: 'clamp(0.72rem, 1vw, 0.85rem)', color: 'rgba(255,255,255,0.95)', fontWeight: 'bold', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>
                                             {sponsor.name}
                                         </span>
-                                        {sponsor.photo_url ? (
-                                            <img
-                                                src={getOptimizedImageUrl(sponsor.photo_url, 300)}
-                                                alt={sponsor.name}
-                                                style={{
-                                                    height: 'clamp(44px, 5.5vh, 65px)',
-                                                    width: 'clamp(100px, 12vw, 160px)',
-                                                    objectFit: 'contain',
-                                                    borderRadius: '4px'
-                                                }}
-                                            />
-                                        ) : (
-                                            <div style={{
-                                                height: 'clamp(44px, 5.5vh, 65px)',
-                                                width: 'clamp(100px, 12vw, 160px)',
-                                                background: 'rgba(255,255,255,0.05)',
-                                                borderRadius: '4px',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                fontSize: '0.75rem',
-                                                color: 'rgba(255,255,255,0.4)',
-                                            }}>
-                                                NO LOGO
-                                            </div>
-                                        )}
+                                        <SponsorLogo
+                                            sponsor={sponsor}
+                                            width="clamp(100px, 12vw, 160px)"
+                                            height="clamp(44px, 5.5vh, 65px)"
+                                            imageWidth={300}
+                                            accentColor={currentTheme?.accentPrimary || '#ffd700'}
+                                            fontSize="clamp(1rem, 1.6vw, 1.35rem)"
+                                            borderRadius="6px"
+                                        />
                                     </div>
                                 ))}
                             </div>
