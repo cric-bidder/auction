@@ -18,6 +18,7 @@ export const VerticalTeamAutoSlider = ({
   teams = [],
   winningTeam = null,
   getTeamRemainingPurse = () => 0,
+  getTeamMaxBid = null,
   allAuctionPlayers = [],
   maxPlayers = 11,
   theme = {},
@@ -158,6 +159,7 @@ export const VerticalTeamAutoSlider = ({
         {processedTeams.map((t, idx) => {
           const isLeading = winningTeam?.id === t.id;
           const purse = getTeamRemainingPurse(t);
+          const maxBid = typeof getTeamMaxBid === 'function' ? getTeamMaxBid(t) : null;
           const squadCount = allAuctionPlayers.filter(
             p => p.team_id === t.id && (p.auction_status === 'sold' || Number(p.sold_price) > 0)
           ).length;
@@ -242,8 +244,23 @@ export const VerticalTeamAutoSlider = ({
                   >
                     {t.team_name}
                   </div>
-                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center', fontSize: '0.68rem', color: '#94a3b8' }}>
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.68rem', color: '#94a3b8' }}>
                     <span>Squad: <strong style={{ color: '#fff' }}>{squadCount}</strong>/{maxPlayers}</span>
+                    {maxBid !== null && (
+                      <span
+                        style={{
+                          fontSize: '0.64rem',
+                          fontWeight: 800,
+                          color: maxBid <= 0 ? '#fca5a5' : '#38bdf8',
+                          background: maxBid <= 0 ? 'rgba(239, 68, 68, 0.16)' : 'rgba(56, 189, 248, 0.14)',
+                          border: `1px solid ${maxBid <= 0 ? 'rgba(239, 68, 68, 0.32)' : 'rgba(56, 189, 248, 0.32)'}`,
+                          padding: '0px 5px',
+                          borderRadius: '4px'
+                        }}
+                      >
+                        Max Bid: {formatIndianCurrencyWords(maxBid)}
+                      </span>
+                    )}
                     {isLeading && (
                       <span
                         style={{
@@ -293,6 +310,7 @@ export const HorizontalTeamAutoSlider = ({
   teams = [],
   winningTeam = null,
   getTeamRemainingPurse = () => 0,
+  getTeamMaxBid = null,
   allAuctionPlayers = [],
   maxPlayers = 11,
   theme = {},
@@ -333,6 +351,7 @@ export const HorizontalTeamAutoSlider = ({
         {displayItems.map((t, idx) => {
           const isLeading = winningTeam?.id === t.id;
           const purse = getTeamRemainingPurse(t);
+          const maxBid = typeof getTeamMaxBid === 'function' ? getTeamMaxBid(t) : null;
           const squadCount = allAuctionPlayers.filter(
             p => p.team_id === t.id && (p.auction_status === 'sold' || Number(p.sold_price) > 0)
           ).length;
@@ -406,6 +425,22 @@ export const HorizontalTeamAutoSlider = ({
               >
                 {formatIndianCurrencyWords(purse)}
               </span>
+              {maxBid !== null && (
+                <span
+                  style={{
+                    fontSize: '0.66rem',
+                    fontWeight: 800,
+                    color: maxBid <= 0 ? '#fca5a5' : '#38bdf8',
+                    background: maxBid <= 0 ? 'rgba(239, 68, 68, 0.18)' : 'rgba(56, 189, 248, 0.14)',
+                    border: `1px solid ${maxBid <= 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(56, 189, 248, 0.3)'}`,
+                    padding: '1px 5px',
+                    borderRadius: '4px'
+                  }}
+                  title={`Max Bid for next player: ₹${maxBid.toLocaleString('en-IN')}`}
+                >
+                  Max Bid: {formatIndianCurrencyWords(maxBid)}
+                </span>
+              )}
               {isLeading && (
                 <span
                   style={{
@@ -442,6 +477,7 @@ export const GridTeamAutoSlider = ({
   teams = [],
   winningTeam = null,
   getTeamRemainingPurse = () => 0,
+  getTeamMaxBid = null,
   allAuctionPlayers = [],
   maxPlayers = 11,
   theme = {},
@@ -502,6 +538,7 @@ export const GridTeamAutoSlider = ({
       {teams.map(t => {
         const isLeading = winningTeam?.id === t.id;
         const purse = getTeamRemainingPurse(t);
+        const maxBid = typeof getTeamMaxBid === 'function' ? getTeamMaxBid(t) : null;
         const squadCount = allAuctionPlayers.filter(
           p => p.team_id === t.id && (p.auction_status === 'sold' || Number(p.sold_price) > 0)
         ).length;
@@ -594,20 +631,32 @@ export const GridTeamAutoSlider = ({
                   {formatIndianCurrencyWords(purse)}
                 </span>
               </div>
-              {isLeading && (
-                <span
-                  style={{
-                    background: '#39ff14',
-                    color: '#000',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    fontWeight: 900,
-                    fontSize: '0.65rem'
-                  }}
-                >
-                  ACTIVE
-                </span>
-              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {maxBid !== null && (
+                  <div style={{ textAlign: 'right' }}>
+                    <span style={{ fontSize: '0.62rem', color: '#94a3b8', textTransform: 'uppercase', display: 'block' }}>
+                      Max Bid
+                    </span>
+                    <span style={{ fontSize: '0.95rem', fontWeight: 900, color: maxBid <= 0 ? '#f87171' : '#38bdf8' }}>
+                      {formatIndianCurrencyWords(maxBid)}
+                    </span>
+                  </div>
+                )}
+                {isLeading && (
+                  <span
+                    style={{
+                      background: '#39ff14',
+                      color: '#000',
+                      padding: '2px 6px',
+                      borderRadius: '4px',
+                      fontWeight: 900,
+                      fontSize: '0.65rem'
+                    }}
+                  >
+                    ACTIVE
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         );

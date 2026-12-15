@@ -459,6 +459,7 @@ const IPLDrone3DView = ({
   teams,
   allAuctionPlayers,
   getTeamRemainingPurse,
+  getTeamMaxBid,
   activePlayerAgeLabel,
   activePlayerVillage,
   imageError,
@@ -752,6 +753,7 @@ const IPLDrone3DView = ({
             teams={teams}
             winningTeam={winningTeam}
             getTeamRemainingPurse={getTeamRemainingPurse}
+            getTeamMaxBid={getTeamMaxBid}
             theme={currentTheme}
             allAuctionPlayers={allAuctionPlayers}
             maxPlayers={activeAuction?.max_players || 11}

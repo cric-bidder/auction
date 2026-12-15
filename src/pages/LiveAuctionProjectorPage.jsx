@@ -6,7 +6,7 @@ import { getOptimizedImageUrl } from '../services/cloudinary';
 import IndianCurrencyDisplay from '../components/IndianCurrencyDisplay';
 import { formatIndianCurrencyWords } from '../utils/currencyUtils';
 // [TEMP-AUCTION-CHANGE] #9 Import calculateAge for live projector view
-import { calculateAge } from '../utils/auctionUtils';
+import { calculateAge, calculateTeamMaxBid } from '../utils/auctionUtils';
 import { getProjectorTheme } from '../utils/projectorThemes';
 import ProjectorThemeSelector from '../components/ProjectorThemeSelector';
 import SponsorLogo from '../components/SponsorLogo';
@@ -77,6 +77,21 @@ const LiveAuctionProjectorPage = () => {
     const drawHideTimerRef = useRef(null);
     const processedEvents = useRef(new Set());
     const sponsorsLoadedRef = useRef(false);
+    const [enforceReserveRule, setEnforceReserveRule] = useState(() => {
+        return localStorage.getItem(`enforce_reserve_${auctionCode}`) !== 'false';
+    });
+
+    useEffect(() => {
+        const key = `enforce_reserve_${auctionCode}`;
+        setEnforceReserveRule(localStorage.getItem(key) !== 'false');
+        const handleStorage = (e) => {
+            if (!e.key || e.key === key) {
+                setEnforceReserveRule(localStorage.getItem(key) !== 'false');
+            }
+        };
+        window.addEventListener('storage', handleStorage);
+        return () => window.removeEventListener('storage', handleStorage);
+    }, [auctionCode]);
 
     const triggerProjectorDrawAnimation = (targetNum, name, photo) => {
         if (targetNum == null) return;
@@ -964,6 +979,19 @@ const LiveAuctionProjectorPage = () => {
         return 0;
     };
 
+    const getTeamMaxBid = (team) => {
+        if (!team || !activeAuction) return null;
+        const effectiveAuction = (activeAuction.max_budget || 0) > 0
+            ? activeAuction
+            : (team.team_budget ? { ...activeAuction, max_budget: Number(team.team_budget) } : activeAuction);
+        if ((effectiveAuction?.max_budget || 0) <= 0) return null;
+        const teamSquadExcludingActive = allAuctionPlayers.filter(
+            p => p.team_id === team.id && p.id !== activePlayer?.id && p.approval_status !== 'rejected'
+        );
+        const { maxBid } = calculateTeamMaxBid(team, effectiveAuction, teamSquadExcludingActive, enforceReserveRule);
+        return Number.isFinite(maxBid) ? maxBid : null;
+    };
+
     return (
         <div style={{
             background: currentTheme.bgGradient || '#050a10',
@@ -1641,6 +1669,7 @@ const LiveAuctionProjectorPage = () => {
                                         teams={teams}
                                         winningTeam={winningTeam}
                                         getTeamRemainingPurse={getTeamRemainingPurse}
+                                        getTeamMaxBid={getTeamMaxBid}
                                         theme={currentTheme}
                                         allAuctionPlayers={allAuctionPlayers}
                                         maxPlayers={activeAuction?.max_players || 11}
@@ -1720,6 +1749,7 @@ const LiveAuctionProjectorPage = () => {
                                 teams={teams}
                                 winningTeam={winningTeam}
                                 getTeamRemainingPurse={getTeamRemainingPurse}
+                                        getTeamMaxBid={getTeamMaxBid}
                                 theme={currentTheme}
                                 allAuctionPlayers={allAuctionPlayers}
                                 maxPlayers={activeAuction?.max_players || 11}
@@ -1829,6 +1859,7 @@ const LiveAuctionProjectorPage = () => {
                                     teams={teams}
                                     winningTeam={winningTeam}
                                     getTeamRemainingPurse={getTeamRemainingPurse}
+                                        getTeamMaxBid={getTeamMaxBid}
                                     theme={currentTheme}
                                     allAuctionPlayers={allAuctionPlayers}
                                     maxPlayers={activeAuction?.max_players || 11}
@@ -1933,6 +1964,7 @@ const LiveAuctionProjectorPage = () => {
                                         teams={teams}
                                         winningTeam={winningTeam}
                                         getTeamRemainingPurse={getTeamRemainingPurse}
+                                        getTeamMaxBid={getTeamMaxBid}
                                         theme={currentTheme}
                                         allAuctionPlayers={allAuctionPlayers}
                                         maxPlayers={activeAuction?.max_players || 11}
@@ -2035,6 +2067,7 @@ const LiveAuctionProjectorPage = () => {
                                     teams={teams}
                                     winningTeam={winningTeam}
                                     getTeamRemainingPurse={getTeamRemainingPurse}
+                                        getTeamMaxBid={getTeamMaxBid}
                                     theme={currentTheme}
                                     allAuctionPlayers={allAuctionPlayers}
                                     maxPlayers={activeAuction?.max_players || 11}
@@ -2122,6 +2155,7 @@ const LiveAuctionProjectorPage = () => {
                                 teams={teams}
                                 winningTeam={winningTeam}
                                 getTeamRemainingPurse={getTeamRemainingPurse}
+                                        getTeamMaxBid={getTeamMaxBid}
                                 theme={currentTheme}
                                 allAuctionPlayers={allAuctionPlayers}
                                 maxPlayers={activeAuction?.max_players || 11}
@@ -2374,6 +2408,7 @@ const LiveAuctionProjectorPage = () => {
                                         teams={teams}
                                         winningTeam={winningTeam}
                                         getTeamRemainingPurse={getTeamRemainingPurse}
+                                        getTeamMaxBid={getTeamMaxBid}
                                         theme={currentTheme}
                                         allAuctionPlayers={allAuctionPlayers}
                                         maxPlayers={activeAuction?.max_players || 11}
@@ -2532,6 +2567,7 @@ const LiveAuctionProjectorPage = () => {
                                 teams={teams}
                                 allAuctionPlayers={allAuctionPlayers}
                                 getTeamRemainingPurse={getTeamRemainingPurse}
+                                        getTeamMaxBid={getTeamMaxBid}
                                 activePlayerAgeLabel={activePlayerAgeLabel}
                                 activePlayerVillage={activePlayerVillage}
                                 imageError={imageError}
@@ -2551,6 +2587,7 @@ const LiveAuctionProjectorPage = () => {
                                 teams={teams}
                                 allAuctionPlayers={allAuctionPlayers}
                                 getTeamRemainingPurse={getTeamRemainingPurse}
+                                        getTeamMaxBid={getTeamMaxBid}
                                 activePlayerAgeLabel={activePlayerAgeLabel}
                                 activePlayerVillage={activePlayerVillage}
                                 imageError={imageError}
@@ -2762,6 +2799,7 @@ const LiveAuctionProjectorPage = () => {
                                         teams={teams}
                                         winningTeam={winningTeam}
                                         getTeamRemainingPurse={getTeamRemainingPurse}
+                                        getTeamMaxBid={getTeamMaxBid}
                                         theme={currentTheme}
                                         allAuctionPlayers={allAuctionPlayers}
                                         maxPlayers={activeAuction?.max_players || 11}
