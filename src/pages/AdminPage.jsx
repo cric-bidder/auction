@@ -195,6 +195,12 @@ const AdminPage = () => {
             <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.9rem', lineHeight: 1.5 }}>Track team squads and remaining auction budget.</p>
           </Link>
 
+          <Link to={`/team-showcase${codeParam}`} className="glass-panel render-card" style={{ padding: '3rem 2rem', textAlign: 'center', textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', border: '1px solid rgba(56,189,248,0.35)' }}>
+            <div style={{ fontSize: '3.5rem' }}>📺</div>
+            <h3 style={{ color: '#38bdf8', margin: 0, fontSize: '1.5rem' }}>Team Screen View</h3>
+            <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.9rem', lineHeight: 1.5 }}>Full-screen display of teams, owners, captains, icons &amp; squads.</p>
+          </Link>
+
           <Link to={`/stream-setup${codeParam}`} className="glass-panel render-card" style={{ padding: '3rem 2rem', textAlign: 'center', textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', border: '1px solid rgba(57,255,20,0.3)' }}>
             <div style={{ fontSize: '3.5rem' }}>📡</div>
             <h3 style={{ color: 'var(--accent-green)', margin: 0, fontSize: '1.5rem' }}>Stream & OBS Setup</h3>

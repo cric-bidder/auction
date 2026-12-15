@@ -589,6 +589,13 @@ const TeamDetailsPage = () => {
                                 </button>
                             </>
                         )}
+                        <Link
+                            to={auctionCode ? `/team-showcase?code=${encodeURIComponent(auctionCode)}` : '/team-showcase'}
+                            className="btn btn-outline"
+                            style={{ padding: '0.5rem 1.2rem', borderColor: '#38bdf8', color: '#38bdf8', fontSize: '0.9rem' }}
+                        >
+                            📺 Team Screen View
+                        </Link>
                         <Link to="/live-auction" className="btn btn-primary" style={{ padding: '0.5rem 1.2rem', background: 'var(--accent-gold)', fontSize: '0.9rem' }}>Live Bidding</Link>
                     </div>
                 </div>

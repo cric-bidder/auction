@@ -32,7 +32,7 @@ const PageHeader = ({ title, subtitle, showLogos = true, showNav = true, mode = 
   const isAdminAuthenticated = localStorage.getItem('cap_admin_auth') === 'true';
   const isAdminRoute = isAdminAuthenticated && (mode === 'admin' || (mode === 'auto' && adminPaths.some(p => location.pathname === p || location.pathname.startsWith(p))));
 
-  const guestHiddenPaths = ['/team-budget', '/all-players', '/stats', '/live-auction-projector'];
+  const guestHiddenPaths = ['/team-budget', '/all-players', '/stats', '/live-auction-projector', '/team-showcase'];
 
   const allPublicNavItems = [
     { path: '/', label: 'Home', icon: '🏠' },
@@ -41,6 +41,7 @@ const PageHeader = ({ title, subtitle, showLogos = true, showNav = true, mode = 
     { path: '/stats', label: 'Auction Stats', icon: '📊' },
     { path: '/sponsors', label: 'Sponsors', icon: '🌟' },
     { path: '/live-auction-projector', label: 'Live Screen', icon: '📺' },
+    { path: '/team-showcase', label: 'Team Screen', icon: '🛡️' },
     { path: '/register', label: 'Register', icon: '📝' },
     { path: '/pricing', label: 'Pricing', icon: '💰' }
   ];

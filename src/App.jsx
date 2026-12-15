@@ -22,6 +22,7 @@ const AuctionPage = React.lazy(() => import('./pages/AuctionPage'));
 const AuctionTeamsPage = React.lazy(() => import('./pages/AuctionTeamsPage'));
 const LiveAuctionPage = React.lazy(() => import('./pages/LiveAuctionPage'));
 const TeamDetailsPage = React.lazy(() => import('./pages/TeamDetailsPage'));
+const TeamShowcasePage = React.lazy(() => import('./pages/TeamShowcasePage'));
 const LiveAuctionProjectorPage = React.lazy(() => import('./pages/LiveAuctionProjectorPage'));
 const PublicPlayersPage = React.lazy(() => import('./pages/PublicPlayersPage'));
 const StatsPage = React.lazy(() => import('./pages/StatsPage'));
@@ -64,6 +65,7 @@ function App() {
           <Route path="/auction-teams" element={<ProtectedRoute><AuctionTeamsPage /></ProtectedRoute>} />
           <Route path="/live-auction" element={<ProtectedRoute><LiveAuctionPage /></ProtectedRoute>} />
           <Route path="/team-details" element={<ProtectedRoute><TeamDetailsPage /></ProtectedRoute>} />
+          <Route path="/team-showcase" element={<TeamShowcasePage />} />
           <Route path="/admin-players" element={<ProtectedRoute><AdminPlayersPage /></ProtectedRoute>} />
           <Route path="/admin-invitations" element={<ProtectedRoute><AdminInvitationsPage /></ProtectedRoute>} />
           <Route path="/admin-sponsors" element={<ProtectedRoute><AdminSponsorsPage /></ProtectedRoute>} />
